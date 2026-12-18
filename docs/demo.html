@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Nexora — Démo interactive</title>
+<style>
+  :root{
+    --primary:#2563EB; --primary-hover:#1D4ED8; --midnight:#111827;
+    --bg:#F8FAFC; --surface:#FFFFFF; --surface2:#F1F5F9; --border:#E2E8F0;
+    --text:#0F172A; --text2:#64748B; --success:#10B981; --warning:#F59E0B;
+    --error:#EF4444; --accent:#8B5CF6;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{font-family:'Inter',-apple-system,'Segoe UI',Roboto,sans-serif;background:#0B1220;color:var(--text);min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px}
+  .stage{text-align:center;margin-right:40px;color:#94A3B8;max-width:300px}
+  .stage h1{color:#fff;font-size:24px;font-weight:700;margin-bottom:8px}
+  .stage p{font-size:13px;line-height:1.6}
+  .stage .note{margin-top:16px;font-size:11px;background:#111C33;border:1px solid #1E2A44;border-radius:12px;padding:12px;text-align:left}
+  .phone{width:340px;background:#000;border-radius:44px;padding:12px;box-shadow:0 30px 80px rgba(0,0,0,.6)}
+  .app{background:var(--bg);border-radius:34px;height:700px;overflow:hidden;display:flex;flex-direction:column;position:relative}
+  .statusbar{height:36px;display:flex;align-items:center;justify-content:space-between;padding:0 22px;font-size:12px;font-weight:600;background:var(--bg);flex-shrink:0}
+  .screens{flex:1;position:relative;overflow:hidden}
+  .screen{position:absolute;inset:0;overflow-y:auto;padding:16px 16px 96px;display:none;animation:fade .22s ease}
+  .screen.on{display:block}
+  @keyframes fade{from{opacity:0;transform:translateX(12px)}to{opacity:1;transform:none}}
+  .tabbar{position:absolute;bottom:0;left:0;right:0;background:var(--surface);border-top:1px solid var(--border);display:flex;padding:10px 8px 22px;z-index:10}
+  .tab{flex:1;background:none;border:none;font-family:inherit;font-size:10px;color:var(--text2);cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px;padding:4px 0}
+  .tab svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .tab.active{color:var(--primary);font-weight:600}
+  h2.title{font-size:22px;font-weight:700;letter-spacing:-.02em;margin-bottom:4px}
+  .sub{font-size:13px;color:var(--text2);margin-bottom:16px}
+  .card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:16px;margin-bottom:12px;box-shadow:0 1px 3px rgba(15,23,42,.04);cursor:pointer;transition:transform .12s,border-color .12s}
+  .card:active{transform:scale(.985)}
+  .card.static{cursor:default}
+  .row{display:flex;align-items:center;gap:12px}
+  .row .grow{flex:1;min-width:0}
+  .dot{width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:15px;flex-shrink:0}
+  .h3{font-size:15px;font-weight:600}
+  .p{font-size:12.5px;color:var(--text2);margin-top:2px}
+  .bar{height:6px;border-radius:999px;background:var(--surface2);overflow:hidden;margin-top:10px}
+  .bar i{display:block;height:100%;border-radius:999px;background:var(--primary);transition:width .5s ease}
+  .chip{display:inline-flex;align-items:center;font-size:11px;font-weight:600;padding:4px 10px;border-radius:999px;white-space:nowrap}
+  .chip.blue{background:#EFF6FF;color:var(--primary)} .chip.green{background:#ECFDF5;color:var(--success)}
+  .chip.amber{background:#FFFBEB;color:var(--warning)} .chip.violet{background:#F5F3FF;color:var(--accent)}
+  .chip.red{background:#FEF2F2;color:var(--error)} .chip.gray{background:var(--surface2);color:var(--text2)}
+  .btn{width:100%;height:48px;border-radius:14px;background:var(--primary);color:#fff;font-family:inherit;font-size:15px;font-weight:600;border:none;cursor:pointer;margin-top:6px;transition:background .15s}
+  .btn:active{background:var(--primary-hover)}
+  .btn.ghost{background:var(--surface);color:var(--text);border:1px solid var(--border)}
+  .btn:disabled{opacity:.5;cursor:default}
+  .section-label{font-size:12px;font-weight:600;color:var(--text2);text-transform:uppercase;letter-spacing:.06em;margin:16px 2px 8px}
+  .back{background:none;border:none;font-family:inherit;color:var(--primary);font-size:14px;font-weight:600;cursor:pointer;padding:0;margin-bottom:10px;display:inline-flex;align-items:center;gap:4px}
+
+  /* Auth */
+  #scr-auth{padding-top:60px;text-align:center}
+  .logo-mark{width:64px;height:64px;border-radius:20px;background:var(--primary);color:#fff;font-size:28px;font-weight:700;display:flex;align-items:center;justify-content:center;margin:0 auto 20px}
+  .field{background:var(--surface);border:1px solid var(--border);border-radius:14px;height:50px;display:flex;align-items:center;padding:0 16px;margin-bottom:10px;color:var(--text2);font-size:14px;text-align:left}
+
+  /* Timeline */
+  .node{display:flex;gap:12px;align-items:flex-start;margin-bottom:0}
+  .node-dot{width:34px;height:34px;border-radius:11px;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;flex-shrink:0;color:#fff}
+  .node-body{padding-bottom:18px;flex:1;cursor:pointer}
+  .node-line{width:2px;height:22px;background:var(--border);margin:-8px 0 0 16px}
+  .node.locked{opacity:.55}
+
+  /* Exercise */
+  .opt{background:var(--surface);border:1.5px solid var(--border);border-radius:14px;padding:14px 16px;margin-bottom:10px;cursor:pointer;font-size:14px;display:flex;gap:10px;align-items:center;transition:border-color .12s}
+  .opt.sel{border-color:var(--primary);background:#EFF6FF}
+  .opt.ok{border-color:var(--success);background:#ECFDF5}
+  .opt.ko{border-color:var(--error);background:#FEF2F2}
+  .opt .key{width:26px;height:26px;border-radius:8px;background:var(--surface2);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:var(--text2);flex-shrink:0}
+  .opt.sel .key{background:var(--primary);color:#fff}
+  .opt.ok .key{background:var(--success);color:#fff}
+  .opt.ko .key{background:var(--error);color:#fff}
+  .correction{background:var(--surface);border:1px solid var(--border);border-left:3px solid var(--warning);border-radius:14px;padding:14px;margin:10px 0;font-size:13px;color:var(--text2)}
+  .correction b{color:var(--text)}
+  .flash{background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:36px 20px;text-align:center;font-size:17px;font-weight:600;cursor:pointer;margin-bottom:12px;min-height:150px;display:flex;align-items:center;justify-content:center}
+  .flash small{display:block;font-weight:400;color:var(--text2);font-size:12px;margin-top:10px}
+
+  /* Stats */
+  .donut{width:120px;height:120px;border-radius:50%;margin:0 auto;position:relative;background:conic-gradient(var(--success) 0 58%,var(--warning) 58% 83%,var(--error) 83% 100%)}
+  .donut::after{content:'';position:absolute;inset:14px;background:var(--surface);border-radius:50%}
+  .donut span{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:1;font-weight:700;font-size:22px}
+  .donut span small{font-size:10px;color:var(--text2);font-weight:500}
+  .cols{display:flex;gap:8px;align-items:flex-end;height:90px;padding:0 6px}
+  .cols .c{flex:1;background:var(--surface2);border-radius:8px 8px 3px 3px;position:relative}
+  .cols .c i{position:absolute;bottom:0;left:0;right:0;border-radius:8px 8px 3px 3px;background:var(--primary)}
+  .legend{display:flex;gap:14px;justify-content:center;font-size:11px;color:var(--text2);margin-top:10px}
+  .legend b{display:inline-block;width:8px;height:8px;border-radius:3px;margin-right:4px}
+
+  /* Toast */
+  .toast{position:absolute;left:20px;right:20px;bottom:110px;background:var(--midnight);color:#fff;font-size:13px;font-weight:500;border-radius:14px;padding:12px 16px;opacity:0;transform:translateY(10px);transition:.25s;z-index:20;pointer-events:none}
+  .toast.show{opacity:1;transform:none}
+  .stat-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:12px}
+  .stat-box{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:12px 8px;text-align:center}
+  .stat-box b{font-size:20px;font-variant-numeric:tabular-nums;display:block}
+  .stat-box span{font-size:10px;color:var(--text2)}
+  .xp{display:flex;align-items:center;gap:12px}
+  .xp-ico{width:44px;height:44px;border-radius:14px;background:linear-gradient(135deg,#8B5CF6,#6D28D9);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700}
+  @media(max-width:820px){.stage{display:none}}
+</style>
+</head>
+<body>
+
+<div class="stage">
+  <h1>Nexora — démo interactive</h1>
+  <p>Prototype cliquable de l'application. Explorez les onglets, ouvrez un parcours, répondez aux exercices : la correction et le déblocage fonctionnent.</p>
+  <div class="note"><b>L'application réelle</b> est en React Native dans ce dépôt : <code>npm install</code> puis <code>npx expo start</code>, et scannez le QR code avec Expo Go sur votre téléphone.</div>
+</div>
+
+<div class="phone"><div class="app">
+  <div class="statusbar"><span>9:41</span><span>●●● ⌁ ▮</span></div>
+  <div class="screens">
+
+    <!-- AUTH -->
+    <div class="screen" id="scr-auth">
+      <div class="logo-mark">N</div>
+      <h2 class="title">Nexora</h2>
+      <p class="sub" style="margin-bottom:28px">Révisez mieux. Mémorisez durablement.</p>
+      <div class="field">elève@example.fr</div>
+      <div class="field">••••••••••</div>
+      <button class="btn" onclick="go('home');toast('Bienvenue ! Séance du jour prête.')">Se connecter</button>
+      <button class="btn ghost" onclick="toast('Création de compte — avec consentement parental si mineur')">Créer un compte</button>
+    </div>
+
+    <!-- HOME -->
+    <div class="screen" id="scr-home">
+      <h2 class="title">Bonjour 👋</h2>
+      <p class="sub">Voici où vous en êtes.</p>
+      <div class="card" onclick="go('path')">
+        <div class="row">
+          <div class="dot" style="background:var(--primary)">H</div>
+          <div class="grow"><div class="h3">Histoire — L'URSS de Staline</div><div class="p">Contrôle vendredi · 4 jours restants</div></div>
+          <span class="chip amber" id="home-j">J-4</span>
+        </div>
+        <div class="bar"><i id="home-prog" style="width:46%"></i></div>
+        <div class="p" id="home-prog-l" style="margin-top:8px">46% de maîtrise · 3 notions acquises</div>
+      </div>
+      <div class="card" onclick="go('activity')">
+        <div class="row">
+          <div class="dot" style="background:var(--accent)">▶</div>
+          <div class="grow"><div class="h3">Prochaine activité</div><div class="p">Mémoriser les dates — cartes de mémorisation</div></div>
+          <span class="chip blue">Dispo</span>
+        </div>
+      </div>
+      <div class="card static">
+        <div class="row">
+          <div class="dot" style="background:var(--success)">🎯</div>
+          <div class="grow"><div class="h3">Objectif du jour</div><div class="p">2 activités sur 4 · série de 6 jours</div></div>
+        </div>
+        <div class="bar"><i style="width:50%;background:var(--success)"></i></div>
+      </div>
+      <div class="card" onclick="go('mistakes')">
+        <div class="row">
+          <div class="dot" style="background:var(--error)">!</div>
+          <div class="grow"><div class="h3">Mes erreurs</div><div class="p">5 erreurs en cours dont 2 récurrentes</div></div>
+          <span class="chip red">Priorité</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- COURSES -->
+    <div class="screen" id="scr-courses">
+      <h2 class="title">Mes cours</h2>
+      <p class="sub">3 matières · 12 chapitres</p>
+      <div class="card" onclick="go('subject')">
+        <div class="row"><div class="dot" style="background:var(--primary)">H</div>
+          <div class="grow"><div class="h3">Histoire</div><div class="p">4 chapitres · 9 leçons</div></div><span class="chip green">IA ✓</span></div>
+      </div>
+      <div class="card" onclick="toast('Matière Mathématiques — 3 chapitres')">
+        <div class="row"><div class="dot" style="background:var(--accent)">M</div>
+          <div class="grow"><div class="h3">Mathématiques</div><div class="p">3 chapitres · 6 leçons</div></div><span class="chip green">IA ✓</span></div>
+      </div>
+      <div class="card" onclick="toast('Matière SVT — analyse en cours…')">
+        <div class="row"><div class="dot" style="background:var(--success)">S</div>
+          <div class="grow"><div class="h3">SVT</div><div class="p">2 leçons importées</div></div><span class="chip amber">Analyse…</span></div>
+      </div>
+      <button class="btn ghost" onclick="toast('Nouvelle matière — nom + couleur')">+ Nouvelle matière</button>
+    </div>
+
+    <!-- SUBJECT -->
+    <div class="screen" id="scr-subject">
+      <button class="back" onclick="go('courses')">← Mes cours</button>
+      <h2 class="title">Histoire</h2>
+      <p class="sub">4 chapitres · analyse IA terminée</p>
+      <div class="card" onclick="toast('Ch. 1 — 3 leçons, 14 notions extraites')">
+        <div class="row"><div class="grow"><div class="h3">L'URSS de Staline</div><div class="p">3 leçons · 14 notions · difficulté 6/10</div></div>
+          <span class="chip green">Prêt</span></div>
+      </div>
+      <div class="card" onclick="toast('Ch. 2 — 2 leçons, 9 notions')">
+        <div class="row"><div class="grow"><div class="h3">La Seconde Guerre mondiale</div><div class="p">2 leçons · 9 notions</div></div>
+          <span class="chip green">Prêt</span></div>
+      </div>
+      <div class="card" onclick="toast('Ch. 3 — import en cours d\'analyse IA')">
+        <div class="row"><div class="grow"><div class="h3">La Guerre froide</div><div class="p">2 leçons · OCR en cours</div></div>
+          <span class="chip amber">Analyse…</span></div>
+      </div>
+      <button class="btn" onclick="go('assessment')">Créer un contrôle</button>
+    </div>
+
+    <!-- ASSESSMENT FORM -->
+    <div class="screen" id="scr-assessment">
+      <button class="back" onclick="go('subject')">← Histoire</button>
+      <h2 class="title">Nouveau contrôle</h2>
+      <p class="sub">Étape 1 sur 3 — Informations</p>
+      <div class="card static"><div class="h3">Histoire — L'URSS de Staline</div><div class="p">Chapitre 1 · 3 leçons sélectionnées</div></div>
+      <div class="card static"><div class="h3">Date du contrôle</div><div class="p">Vendredi 22 — dans 4 jours</div></div>
+      <div class="card static"><div class="row"><div class="grow"><div class="h3">Note visée</div><div class="p">16/20 · maîtrise forte</div></div><span class="chip blue">Objectif</span></div></div>
+      <div class="card static"><div class="h3">Disponibilité</div><div class="p">Lun–Ven · 45 min/jour · repos dimanche</div></div>
+      <div class="card static" style="border-left:3px solid var(--primary)">
+        <div class="h3">Charge estimée : 3h40</div>
+        <div class="p">Couverture complète possible ✓ — 5 phases, 12 activités</div>
+      </div>
+      <button class="btn" onclick="go('path');toast('Parcours généré : 5 phases · 12 activités')">Générer mon parcours</button>
+    </div>
+
+    <!-- PATH -->
+    <div class="screen" id="scr-path">
+      <h2 class="title">Mon parcours</h2>
+      <p class="sub">Histoire · L'URSS de Staline — J-4</p>
+      <div class="card static" style="padding:12px 16px">
+        <div class="row"><div class="grow"><div class="p" style="margin:0">Progression globale</div></div><span class="chip blue" id="path-pct">46%</span></div>
+        <div class="bar"><i id="path-bar" style="width:46%"></i></div>
+      </div>
+      <div id="timeline" style="margin-top:14px"></div>
+    </div>
+
+    <!-- ACTIVITY -->
+    <div class="screen" id="scr-activity">
+      <div id="q-progress" class="p" style="margin-bottom:8px">Question 1 / 3</div>
+      <div class="bar" style="margin-bottom:16px"><i id="q-bar" style="width:33%"></i></div>
+      <div id="q-zone"></div>
+    </div>
+
+    <!-- STATS -->
+    <div class="screen" id="scr-stats">
+      <h2 class="title">Statistiques</h2>
+      <p class="sub">Histoire — L'URSS de Staline</p>
+      <div class="card static" style="text-align:center">
+        <div class="donut"><span>14,5<small>/20 estimé</small></span></div>
+        <div class="p" style="margin-top:10px">Intervalle 12,5 – 16,5 · confiance <b style="color:var(--text)">moyenne</b></div>
+        <div class="p" style="margin-top:4px;font-style:italic">Une estimation, jamais une garantie.</div>
+        <div class="legend">
+          <span><b style="background:var(--success)"></b>acquises 7</span>
+          <span><b style="background:var(--warning)"></b>fragiles 3</span>
+          <span><b style="background:var(--error)"></b>à travailler 2</span>
+        </div>
+      </div>
+      <div class="stat-grid">
+        <div class="stat-box"><b style="color:var(--success)">7</b><span>acquises</span></div>
+        <div class="stat-box"><b style="color:var(--warning)">3</b><span>fragiles</span></div>
+        <div class="stat-box"><b style="color:var(--error)">2</b><span>à travailler</span></div>
+      </div>
+      <div class="card static">
+        <div class="h3" style="margin-bottom:12px">Réussite par chapitre</div>
+        <div class="cols">
+          <div class="c" style="height:90%"><i style="height:100%"></i></div>
+          <div class="c" style="height:62%"><i style="height:100%;background:var(--warning)"></i></div>
+          <div class="c" style="height:82%"><i style="height:100%"></i></div>
+          <div class="c" style="height:38%"><i style="height:100%;background:var(--error)"></i></div>
+        </div>
+        <div class="p" style="margin-top:8px">Le ch. 4 (38%) concentre vos erreurs récurrentes.</div>
+      </div>
+      <div class="card static">
+        <div class="xp"><div class="xp-ico">8</div>
+          <div class="grow"><div class="h3">Niveau 8 — 640 XP</div><div class="bar"><i id="xp-bar" style="width:64%;background:var(--accent)"></i></div></div></div>
+      </div>
+    </div>
+
+    <!-- MISTAKES -->
+    <div class="screen" id="scr-mistakes">
+      <button class="back" onclick="go('home')">← Accueil</button>
+      <h2 class="title">Mes erreurs</h2>
+      <p class="sub">Une erreur disparaît après 3 validations autonomes</p>
+      <div class="card static" style="border-left:3px solid var(--error)">
+        <div class="row"><div class="grow"><div class="h3">Plan quinquennal vs Planification</div><div class="p">Confusion récurrente · 3 occurrences</div></div><span class="chip red">Priorité</span></div>
+        <div class="p" style="margin-top:8px">Type : <b style="color:var(--text)">mémorisation</b> · 0/3 validations</div>
+      </div>
+      <div class="card static" style="border-left:3px solid var(--warning)">
+        <div class="row"><div class="grow"><div class="h3">Rôle du Gosplan</div><div class="p">Réponse partielle · 2 occurrences</div></div><span class="chip amber">En cours</span></div>
+        <div class="p" style="margin-top:8px">Type : <b style="color:var(--text)">connaissance</b> · 1/3 validations</div>
+      </div>
+      <div class="card static" style="border-left:3px solid var(--success)">
+        <div class="row"><div class="grow"><div class="h3">Dates des grands procès</div><div class="p">Récemment corrigée</div></div><span class="chip green">2/3</span></div>
+      </div>
+      <button class="btn" onclick="toast('Exercices de remédiation générés depuis vos erreurs')">Réviser mes erreurs</button>
+    </div>
+
+    <!-- ACCOUNT -->
+    <div class="screen" id="scr-account">
+      <h2 class="title">Compte</h2>
+      <p class="sub">Élève · 2nde — objectif 16 de moyenne</p>
+      <div class="card static">
+        <div class="row"><div class="dot" style="background:var(--midnight)">E</div>
+          <div class="grow"><div class="h3">Mon profil</div><div class="p">Niveau 8 · 640 XP · série 6 jours</div></div></div>
+      </div>
+      <div class="section-label">Abonnement</div>
+      <div class="card static" style="border:1.5px solid var(--primary)">
+        <div class="row"><div class="grow"><div class="h3">Plus — 2,99 €/mois</div><div class="p">Parcours illimités · stats détaillées</div></div><span class="chip blue">Actuel</span></div>
+      </div>
+      <div class="card" onclick="toast('Premium — 7,99 €/mois : analytics avancés, simulations…')">
+        <div class="row"><div class="grow"><div class="h3">Passer à Premium</div><div class="p">IA étendue · parcours sur mesure</div></div><span class="chip violet">Voir</span></div>
+      </div>
+      <div class="section-label">Données & confidentialité</div>
+      <div class="card" onclick="toast('Export de vos données (RGPD)')"><div class="h3">Exporter mes données</div></div>
+      <div class="card" onclick="toast('Suppression complète — confirmation requise')"><div class="h3" style="color:var(--error)">Supprimer mes données</div></div>
+      <button class="btn ghost" onclick="go('auth');toast('Déconnecté')">Se déconnecter</button>
+    </div>
+
+  </div>
+
+  <!-- TABBAR -->
+  <div class="tabbar" id="tabbar">
+    <button class="tab active" data-t="home" onclick="go('home')"><svg viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V21H3z"/></svg>Accueil</button>
+    <button class="tab" data-t="courses" onclick="go('courses')"><svg viewBox="0 0 24 24"><path d="M4 19V5a2 2 0 0 1 2-2h13v18H6a2 2 0 0 1-2-2zm0 0a2 2 0 0 1 2-2h13"/></svg>Cours</button>
+    <button class="tab" data-t="path" onclick="go('path')"><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="2.5"/><circle cx="12" cy="19" r="2.5"/><path d="M12 7.5v9"/></svg>Parcours</button>
+    <button class="tab" data-t="stats" onclick="go('stats')"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Stats</button>
+    <button class="tab" data-t="account" onclick="go('account')"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 5-5 8-5s6.5 1 8 5"/></svg>Compte</button>
+  </div>
+
+  <div class="toast" id="toast"></div>
+</div></div>
+
+<script>
+const state = {
+  activityDone:false,
+  nodes:[
+    {id:1, t:'Comprendre le régime', s:'Lecture guidée · questions de compréhension', st:'done', score:'92%'},
+    {id:2, t:'Identifier les caractéristiques', s:'Exercices d\'application', st:'done', score:'84%'},
+    {id:3, t:'Mémoriser les dates', s:'Cartes de mémorisation · 3 questions', st:'current'},
+    {id:4, t:'Expliquer les mécanismes', s:'Questions ouvertes · seuil 65%', st:'locked'},
+    {id:5, t:'S\'entraîner sur documents', s:'Analyse de document', st:'locked'},
+    {id:6, t:'Contrôle blanc', s:'Simulation · conditions réelles', st:'locked'},
+    {id:7, t:'Validation finale', s:'Rappel différé', st:'locked'},
+  ]
+};
+
+const questions = [
+  {kind:'qcm', q:'En quelle année ont été lancés les premiers plans quinquennaux ?',
+   opts:['1928','1936','1941'], correct:0,
+   expl:'Les plans quinquennaux débutent en 1928, pour industrialiser l\'URSS à marche forcée.'},
+  {kind:'vf', q:'La collectivisation a regroupé les terres paysannes en kolkhozes.',
+   correct:true,
+   expl:'Vrai : les kolkhozes (collectives) et les sovkhozes (d\'État) structurent l\'agriculture soviétique.'},
+  {kind:'flash', front:'Qu\'était le Goulag ?', back:'Le système de camps de travail forcé où étaient déportés les « ennemis du peuple », au cœur de la répression stalinienne.'},
+];
+
+let qi = 0, answered = false;
+
+function renderTimeline(){
+  const icons = {done:'✓', current:'▶', locked:'🔒'};
+  const colors = {done:'var(--success)', current:'var(--primary)', locked:'var(--surface2)'};
+  document.getElementById('timeline').innerHTML = state.nodes.map((n,i)=>`
+    <div class="node ${n.st==='locked'?'locked':''}">
+      <div class="node-dot" style="background:${colors[n.st]};color:${n.st==='locked'?'var(--text2)':'#fff'}">${icons[n.st]}</div>
+      <div class="node-body" onclick="${n.st==='current'?"go('activity')":n.st==='locked'?"toast('Verrouillé — atteignez 65% à l\'étape précédente')":`toast('Étape terminée — ${n.score}')`}">
+        <div class="h3" style="font-size:14px">${n.t}</div>
+        <div class="p">${n.s}${n.st==='done' ? ' · <b style="color:var(--success)">'+n.score+'</b>' : ''}</div>
+      </div>
+    </div>${i<state.nodes.length-1?'<div class="node-line"></div>':''}`).join('');
+  const done = state.nodes.filter(n=>n.st==='done').length;
+  const pct = Math.round((done/state.nodes.length)*100);
+  document.getElementById('path-pct').textContent = pct+'%';
+  document.getElementById('path-bar').style.width = pct+'%';
+  document.getElementById('home-prog').style.width = pct+'%';
+  document.getElementById('home-prog-l').textContent = pct+'% de maîtrise · '+(state.activityDone?'4':'3')+' notions acquises';
+}
+
+function renderQuestion(){
+  const q = questions[qi];
+  answered = false;
+  document.getElementById('q-progress').textContent = `Question ${qi+1} / ${questions.length}`;
+  document.getElementById('q-bar').style.width = ((qi)/questions.length*100)+'%';
+  const z = document.getElementById('q-zone');
+  if(q.kind==='qcm' || q.kind==='vf'){
+    const opts = q.kind==='vf' ? ['Vrai','Faux'] : q.opts;
+    const letters = ['A','B','C'];
+    z.innerHTML = `
+      <span class="chip ${q.kind==='qcm'?'violet':'blue'}">${q.kind==='qcm'?'QCM à choix unique':'Vrai / Faux'}</span>
+      <div class="card static" style="margin-top:10px"><div class="h3" style="font-size:16px;line-height:1.45">${q.q}</div></div>
+      <div id="opts">${opts.map((o,i)=>`<div class="opt" onclick="pick(${i})"><span class="key">${letters[i]}</span><span>${o}</span></div>`).join('')}</div>
+      <div id="corr"></div>
+      <button class="btn" id="val-btn" onclick="pick(-1)">Valider</button>`;
+  } else {
+    z.innerHTML = `
+      <span class="chip green">Carte de mémorisation</span>
+      <div style="margin-top:10px">
+        <div class="flash" id="flash" onclick="reveal()">Qu'était le Goulag ?<small>Toucher pour révéler</small></div>
+        <div id="corr"></div>
+        <button class="btn" id="val-btn" onclick="reveal()" style="display:none"></button>
+        <button class="btn ghost" id="self-btn" onclick="selfRate(false)">Je n'y étais pas</button>
+        <button class="btn" id="ok-btn" style="display:none" onclick="selfRate(true)">Je l'avais trouvé seul</button>
+      </div>`;
+  }
+}
+
+function pick(i){
+  if(answered) return;
+  const q = questions[qi];
+  if(i>=0) answered = true;
+  const opts = document.querySelectorAll('.opt');
+  opts.forEach((o,idx)=>{
+    o.classList.remove('sel');
+    if(q.kind==='qcm' && idx===q.correct) o.classList.add('ok');
+    else if(idx===i && i!==q.correct) o.classList.add('ko');
+    else if(q.kind==='vf' && ((idx===0)===q.correct)) o.classList.add('ok');
+  });
+  const good = q.kind==='qcm' ? i===q.correct : (i===0)===q.correct;
+  document.getElementById('corr').innerHTML = `
+    <div class="correction" style="border-left-color:${good?'var(--success)':'var(--warning)'}">
+      <b>${good?'✓ Correct':'✕ À revoir'}</b> — ${q.expl}<br><br>
+      <span class="chip ${good?'green':'amber'}">Maîtrise ${good?'renforcée':'actualisée'}</span>
+      ${good?'':' <span class="chip gray">Erreur enregistrée</span>'}
+    </div>`;
+  document.getElementById('val-btn').textContent = 'Question suivante';
+  document.getElementById('val-btn').onclick = nextQ;
+}
+
+function reveal(){
+  const f = document.getElementById('flash');
+  if(f.dataset.done) return;
+  f.dataset.done = 1;
+  f.innerHTML = questions[2].back + '<small>Révélation assistée — la maîtrise autonome se vérifiera lors d\'un rappel différé</small>';
+  document.getElementById('self-btn').style.display='block';
+  document.getElementById('ok-btn').style.display='block';
+  document.getElementById('val-btn').style.display='none';
+}
+
+function selfRate(ok){
+  toast(ok ? 'Bien ! Un rappel différé vérifiera la rétention.' : 'Pas grave — la carte reviendra plus tôt (répétition espacée).');
+  nextQ();
+}
+
+function nextQ(){
+  if(qi < questions.length-1){ qi++; renderQuestion(); }
+  else finishActivity();
+}
+
+function finishActivity(){
+  state.activityDone = true;
+  const n = state.nodes.find(n=>n.id===3);
+  n.st='done'; n.score='88%';
+  const next = state.nodes.find(n=>n.id===4);
+  if(next) next.st='current';
+  document.getElementById('q-zone').innerHTML = `
+    <div style="text-align:center;padding-top:60px">
+      <div style="width:72px;height:72px;border-radius:24px;background:#ECFDF5;display:flex;align-items:center;justify-content:center;font-size:32px;margin:0 auto 18px">✓</div>
+      <h2 class="title">Activité terminée</h2>
+      <p class="sub">3/3 questions · +15 XP · niveau 8 → barre à 79%</p>
+      <div class="card static" style="text-align:left">
+        <div class="h3">Étape suivante débloquée 🔓</div>
+        <div class="p">Expliquer les mécanismes — questions ouvertes</div>
+      </div>
+      <button class="btn" onclick="qi=0;go('path');toast('Progression enregistrée · 55% du parcours')">Retour au parcours</button>
+      <button class="btn ghost" onclick="qi=0;renderQuestion();go('activity')">Refaire l'activité</button>
+    </div>`;
+  document.getElementById('q-bar').style.width='100%';
+  renderTimeline();
+}
+
+const screens = ['auth','home','courses','subject','assessment','path','activity','stats','mistakes','account'];
+const tabOf = {home:'home', courses:'courses', subject:'courses', assessment:'courses', path:'path', activity:'path', stats:'stats', mistakes:'home', account:'account', auth:null};
+
+function go(s){
+  screens.forEach(x=>document.getElementById('scr-'+x).classList.toggle('on', x===s));
+  const tb = document.getElementById('tabbar');
+  tb.style.display = tabOf[s]===null ? 'none' : 'flex';
+  document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('active', t.dataset.t===tabOf[s]));
+  if(s==='path') renderTimeline();
+  if(s==='activity'){ qi=0; renderQuestion(); }
+  document.querySelector('#scr-'+s).scrollTop = 0;
+}
+
+let toastTimer;
+function toast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(()=>t.classList.remove('show'), 2600);
+}
+
+go('auth');
+</script>
+</body>
+</html>
