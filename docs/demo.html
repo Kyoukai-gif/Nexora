@@ -217,31 +217,10 @@ const KINDXP={read:10,qcm:15,flash:15,open:20,order:15,match:15,exam:30,final:40
 const lstat=id=>db.lstats[id]||{att:Math.floor(hash(id)%4)+1,score:45+hash(id+'s')%50,time:8+hash(id+'t')%30,last:hash(id+'l')%9,due:hash(id+'d')%6};
 
 /* ================= BANQUE DE QUESTIONS ================= */
-const H={flash:[
-  {front:"Qu'était le Goulag ?",back:"Le système de camps de travail forcé où étaient déportés les « ennemis du peuple », au cœur de la répression stalinienne."},
-  {front:'Que désigne la dékoulakisation ?',back:"L'élimination des paysans « riches » (koulaks), déportés ou exécutés lors de la collectivisation."},
-  {front:"Qu'était le Gosplan ?",back:"L'organisme d'État chargé de la planification économique centralisée (plans quinquennaux)."},
-  {front:'Citez la période des grands procès de Moscou',back:'1936-1938 : la Grande Terreur frappe les vieux bolcheviks et les cadres du Parti.'}],
- qcm:[
-  {type:'qcm_single',q:"En quelle année ont été lancés les premiers plans quinquennaux ?",opts:['1928','1936','1941'],correct:0,expl:"Les plans quinquennaux débutent en 1928 pour industrialiser l'URSS à marche forcée.",c:'Plans quinquennaux'},
-  {type:'vf',q:"La collectivisation a regroupé les terres paysannes en kolkhozes.",correct:true,expl:"Vrai : kolkhozes (collectifs) et sovkhozes (d'État) structurent l'agriculture soviétique.",c:'Kolkhozes'},
-  {type:'qcm_multi',q:"Quelles mesures caractérisent la collectivisation ?",opts:["Regroupement des terres en kolkhozes","Réquisition des récoltes par l'État",'Nationalisation des banques','Extension de la propriété privée'],correct:[0,1],expl:"La collectivisation = kolkhozes + réquisitions. La nationalisation des banques est antérieure (Octobre 1917) et la propriété privée recule.",c:'Collectivisation'},
-  {type:'qcm_single',q:"Quel organisme planifiait l'économie soviétique ?",opts:['Le Politburo','Le Gosplan','La Tcheka'],correct:1,expl:"Le Gosplan élaborait les plans quinquennaux et fixait les objectifs de production.",c:'Gosplan'},
-  {type:'vf',q:"La Grande Terreur a d'abord visé les koulaks.",correct:false,expl:"Faux : elle cible d'abord les cadres du Parti (procès de Moscou, 1936-1938). La dékoulakisation est antérieure.",c:'Grande Terreur'}],
- cloze:[
-  {type:'cloze',pre:"Les plans quinquennaux sont lancés en",post:"pour industrialiser l'URSS. La collectivisation regroupe les terres en",post2:".",blanks:[{acc:['1928']},{acc:['kolkhozes']}],expl:"1928 : premier plan quinquennal. Les kolkhozes sont les exploitations collectives.",c:'Industrialisation'},
-  {type:'cloze',pre:"La répression stalinienne passe par les procès de Moscou (",post:"– 1938) et la déportation vers le",post2:".",blanks:[{acc:['1936']},{acc:['goulag']}],expl:"La Grande Terreur culmine entre 1936 et 1938 ; le Goulag est le système des camps.",c:'Grande Terreur'}],
- order:[
-  {type:'order',q:"Remettez ces événements dans l'ordre chronologique.",items:["Révolution d'Octobre",'NEP (nouvelle politique économique)','Premier plan quinquennal','Collectivisation forcée','Grandes purges'],correct:["Révolution d'Octobre",'NEP (nouvelle politique économique)','Premier plan quinquennal','Collectivisation forcée','Grandes purges'],expl:"1917 → 1921 (NEP) → 1928 (plan) → 1929 (collectivisation) → 1936-38 (purges).",c:'Chronologie'},
-  {type:'order',q:"Classez ces institutions du régime : idéologie → économie → répression.",items:['Réalisme socialiste','Gosplan','NKVD / Goulag'],correct:['Réalisme socialiste','Gosplan','NKVD / Goulag'],expl:"La propagande encadre les esprits, le Gosplan l'économie, le NKVD et le Goulag la répression.",c:'Institutions'}],
- match:[
-  {type:'match',q:"Associez chaque notion à sa définition.",pairs:[['Collectivisation','Regroupement des terres en kolkhozes'],['Planification','Objectifs fixés par le Gosplan'],['Dékoulakisation','Élimination des paysans riches']],expl:"Trois piliers du système stalinien : agriculture collectivisée, économie planifiée, répression ciblée.",c:'Notions clés'}],
- open:[
-  {type:'open',q:"Expliquez pourquoi Staline lance la collectivisation (3-4 lignes).",keys:['kolkhozes','grain','industrialisation','révoltes','famine'],expl:"Attendus : regrouper les terres en kolkhozes, contrôler les récoltes de grain pour nourrir les villes et financer l'industrialisation, briser la paysannerie riche — au prix de révoltes et de famines.",c:'Collectivisation'}]
-};
 let qiSeed=0;
 function genericQ(a){
   const s=S(a.subjectId);
+  if(!s)return{read:[{type:'flash',front:'Importez vos leçons',back:'Mes cours → Ajouter une leçon → collez le texte pour que l IA génère les exercices.'}],flash:[],qcm:[],cloze:[],order:[],match:[],open:[]};
   const chs=s.chapters.filter(c=>a.chapterIds.includes(c.id));
   const use=chs.length?chs:s.chapters;
   const lessons=use.flatMap(c=>c.lessons.map(l=>({...l,cid:c.id,cname:c.name})));
@@ -332,11 +311,31 @@ async function llmAnalyze(title,text){
   return{...local,notions:R.notions,defs:R.defs,dates:R.dates,summary:d.resume||local.summary,diff:Math.max(1,Math.min(10,Math.round(+d.difficulte||local.diff))),
     flash:flash.length?flash.slice(0,6).concat(sets.flash).slice(0,8):sets.flash,qcm:sets.qcm,cloze:sets.cloze,order:sets.order,match:sets.match,open:sets.open};
 }
-function anaBanks(a){
+async function llmExercises(a){
   const s=S(a.subjectId);
   const chs=s.chapters.filter(c=>a.chapterIds.includes(c.id));
   const use=chs.length?chs:s.chapters;
+  const mat=use.flatMap(c=>c.lessons.filter(l=>l.ana).map(l=>({titre:l.title,notions:l.ana.notions,definitions:l.ana.defs,dates:l.ana.dates.map(d=>d.y+' : '+d.ctx),resume:l.ana.summary})));
+  if(!mat.length)throw new Error('no-mat');
+  const sys='Tu es un professeur qui crée un quiz de révision à partir du cours réel fourni. Réponds UNIQUEMENT avec un JSON valide : {"questions":[...]}. Chaque question a "type" parmi "qcm_single","vf","cloze","order","match","flash","open" et "k" le type d\'activité ("qcm","flash","cloze","order","match","open"). Formats : qcm_single {type,k,q,opts:[3-4],correct:index,expl,c} ; vf {type,k,q,correct:bool,expl,c} ; cloze {type,k,segments:[texte,"REPONSE_ATTENDUE",texte],expl,c} — la réponse attendue est le 2e segment, exacte et courte ; order {type,k,q,items:[...],correct:[même liste dans le bon ordre],expl,c} ; match {type,k,q,pairs:[[terme,définition courte] x4],expl,c} ; flash {type,k,front,back,c} ; open {type,k,q,keys:[4 mots-clés du cours],expl,c}. Génère 14 questions variées : 3 flash, 4 qcm_single, 2 vf, 2 cloze, 1 order, 1 match, 1 open. Utilise UNIQUEMENT le contenu du cours fourni — n\'invente rien.';
+  const base=db.llm.provider==='openai'?'https://api.openai.com/v1':'https://api.mistral.ai/v1';
+  const body={model:db.llm.provider==='openai'?'gpt-4o-mini':'mistral-small-latest',temperature:0.3,messages:[{role:'system',content:sys},{role:'user',content:'Contrôle : '+a.title+'\nCours :\n'+JSON.stringify(mat).slice(0,7000)}]};
+  if(db.llm.provider==='openai')body.response_format={type:'json_object'};
+  const r=await fetch(base+'/chat/completions',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+db.llm.key},body:JSON.stringify(body)});
+  if(!r.ok)throw new Error('HTTP '+r.status);
+  const j=await r.json(),txt=(j.choices&&j.choices[0].message.content)||'';
+  const d=JSON.parse(txt.slice(txt.indexOf('{'),txt.lastIndexOf('}')+1));
+  return (d.questions||[]).map(q=>{
+    if(q.type==='cloze'&&q.segments&&q.segments.length>=3&&!q.blanks){const ans=String(q.segments[1]);return{...q,segments:[q.segments[0],q.segments.slice(2).join('')],blanks:[{acc:[ans]}]}}
+    return q;
+  }).filter(q=>q&&q.type).slice(0,20);
+}
+function anaBanks(a){
+  const s=S(a.subjectId);
   const out={flash:[],qcm:[],cloze:[],order:[],match:[],open:[],summary:[]};
+  if(!s)return out;
+  const chs=s.chapters.filter(c=>a.chapterIds.includes(c.id));
+  const use=chs.length?chs:s.chapters;
   use.forEach(c=>c.lessons.forEach(l=>{
     const an=l.ana;if(!an)return;
     (an.flash||[]).forEach(f=>out.flash.push(f));
@@ -352,17 +351,22 @@ function anaBanks(a){
 function questionsFor(node,a){
   const gen=genericQ(a);
   const an=anaBanks(a);
+  const L=a.llmBank||[];
   const pick=(arr,n)=>arr.slice().sort(()=>hash(a.id+node.id+qiSeed)%2-.5).slice(0,n);
   const has=x=>x&&x.length;
+  const K={qcm:['qcm_single','qcm_multi','vf'],flash:['flash'],cloze:['cloze'],order:['order'],match:['match'],open:['open']};
+  const LK=K[node.kind]||[];
+  const lq=node.kind==='exam'?L.slice(0,4):node.kind==='final'?L.slice(0,2):L.filter(q=>LK.includes(q.type));
   if(node.kind==='read')return has(an.summary)?[{type:'flash',front:'Lecture guidée : « '+an.summary[0].t+' »',back:an.summary[0].s}]:gen.read;
+  if(node.kind==='exam')return lq.length>=3?lq:(has(an.qcm)||has(an.cloze)||has(an.order)||has(an.open)?[an.qcm[0],an.cloze[0],an.order[0],an.open[0]].filter(Boolean):[gen.qcm[0],gen.cloze[0],gen.order[0],gen.open[0]].filter(Boolean));
+  if(node.kind==='final')return lq.length>=2?lq:(has(an.cloze)||has(an.flash)||has(an.open)?[an.cloze[0]||an.qcm[0],an.flash[0]||an.open[0]].filter(Boolean):[gen.qcm[0],gen.flash[0]].filter(Boolean));
+  if(has(lq))return lq.length>1?pick(lq,2):[lq[0]];
   if(node.kind==='flash')return has(an.flash)?pick(an.flash,2):gen.flash;
   if(node.kind==='qcm')return has(an.qcm)?pick(an.qcm,2):gen.qcm;
   if(node.kind==='cloze')return has(an.cloze)?[pick(an.cloze,1)[0]]:gen.cloze;
   if(node.kind==='order')return has(an.order)?[pick(an.order,1)[0]]:gen.order;
   if(node.kind==='match')return has(an.match)?[pick(an.match,1)[0]]:gen.match;
   if(node.kind==='open')return has(an.open)?[pick(an.open,1)[0]]:gen.open;
-  if(node.kind==='exam'){const mix=[an.qcm[0],an.cloze[0],an.order[0],an.open[0]].filter(Boolean);return mix.length>=3?mix:[gen.qcm[0],gen.cloze[0],gen.order[0],gen.open[0]].filter(Boolean)}
-  if(node.kind==='final'){const mix=[an.cloze[0]||an.qcm[0],an.flash[0]||an.open[0]].filter(Boolean);return mix.length?mix:[gen.qcm[0],gen.flash[0]].filter(Boolean)}
   return gen.qcm;
 }
 
@@ -730,7 +734,14 @@ let qs=[],qi=0,pickedMulti=new Set(),orderSeq=[],matchMap={},matchSelL=null;
 function rActivity(v){
   const a=A(param);if(!a){go('paths');return}
   const node=nextNode(a);if(!node){go('path',a.id);return}
+  if(db.llm.key&&!a.llmBank&&!a.llmPending){
+    a.llmPending=true;save();
+    v.innerHTML=`<button class="back" onclick="qs=[];go('path','${a.id}')">← Parcours</button><div class="card static" style="text-align:center;margin-top:24px"><div class="h3">🧠 L’IA crée votre quiz…</div><div class="p">Génération des exercices depuis vos leçons (via '+(db.llm.provider==='openai'?'GPT':'Mistral')+'). Quelques secondes.</div></div>`;
+    llmExercises(a).then(b=>{a.llmBank=b;a.llmPending=false;qs=[];save();render()}).catch(()=>{a.llmPending=false;qs=[];save();render();toast('IA indisponible — exercices locaux utilisés')});
+    return;
+  }
   if(!qs.length||qs._key!==param+node.id){qs=questionsFor(node,a);qs._key=param+node.id;qi=0}
+  if(!qs.length){v.innerHTML=`<button class="back" onclick="go('path','${a.id}')">← Parcours</button><div class="card static" style="text-align:center;margin-top:24px"><div class="h3">Aucun exercice disponible</div><div class="p">Ajoutez le texte de vos leçons (Mes cours → Ajouter une leçon → « 🧠 Analyser le texte avec l’IA ») pour que l’IA génère les exercices depuis votre cours.</div></div>`;return}
   const q=qs[qi];
   v.innerHTML=`<button class="back" onclick="qs=[];go('path','${a.id}')">← Parcours</button>
     <p class="mini" style="font-weight:700;text-transform:uppercase;letter-spacing:.06em">${PHASES[node.phase].t} · ${node.title}</p>
@@ -1080,69 +1091,43 @@ function resolveStep(ok){
 
 /* ================= COMPTE ================= */
 function rAccount(v){
-  const xpL=levelFromXp(db.xp),b=db.badges;
+  const xpL=levelFromXp(db.xp);
   v.innerHTML=`
-    <h2 class="title">Compte</h2><p class="sub">${db.profile.klass} · objectif ${db.profile.goal}/20 de moyenne</p>
+    <h2 class="title">Compte</h2><p class="sub">Niveau ${xpL.l} · ${db.xp} XP · série de ${db.streak} j</p>
     <div class="card" onclick="editProfile()">
       <div class="row"><div class="dot" style="background:${db.profile.avatar}">${db.profile.name[0].toUpperCase()}</div>
-        <div class="grow"><div class="h3">${db.profile.name}</div><div class="p">${db.profile.klass} · toucher pour modifier</div></div>
+        <div class="grow"><div class="h3">${db.profile.name}</div><div class="p">${db.profile.klass} · objectif ${db.profile.goal}/20 · toucher pour modifier</div></div>
         <span class="chip gray">Éditer</span></div></div>
-    <div class="card static">
-      <div class="xp"><div class="xp-ico">${xpL.l}</div>
-        <div class="grow"><div class="h3">Niveau ${xpL.l} — ${db.xp} XP</div>
-        <div class="bar"><i style="width:${xpL.into/xpL.need*100}%;background:var(--accent)"></i></div>
-        <div class="p" style="margin-top:4px">${xpL.need-xpL.into} XP avant le niveau ${xpL.l+1}</div></div></div>
-      <div class="p" style="margin-top:10px">Barème XP :</div>
-      <div class="mini" style="line-height:1.8">Lecture +10 · Questions +15 · Cartes +15 · Classement/Associations +15 · Restitution +20 · Contrôle blanc +30 · Validation +40 · Parcours complet +120 · Erreur résolue +20</div>
-    </div>
     <div class="stat-grid">
       <div class="stat-box"><b>${db.attempts.length}</b><span>tentatives</span></div>
-      <div class="stat-box"><b>${db.streak}</b><span>jours de série</span></div>
       <div class="stat-box"><b>${masteredCount()}</b><span>étapes maîtrisées</span></div>
+      <div class="stat-box"><b>${db.dailyDone}/${db.dailyGoal}</b><span>aujourd'hui</span></div>
     </div>
-    <div class="card static"><div class="h4" style="margin-bottom:10px">Succès</div>
-      <div class="badge-g">
-        <div class="badge-i ${b.streak7?'':'locked'}" onclick="toast('${b.streak7?'Débloqué : 7 jours de série !':'7 jours de série pour débloquer'}')">🔥<small>Série 7j</small></div>
-        <div class="badge-i ${b.mastered10?'':'locked'}" onclick="toast('${b.mastered10?'Débloqué : 10 étapes maîtrisées !':'Maîtrisez 10 étapes'}')">🧠<small>10 étapes</small></div>
-        <div class="badge-i ${b.xp1000?'':'locked'}" onclick="toast('${b.xp1000?'Débloqué : 1000 XP !':'Atteignez 1000 XP'}')">⭐<small>1000 XP</small></div>
-        <div class="badge-i ${b.firstPath?'':'locked'}" onclick="toast('Débloqué : premier parcours validé !')">🗺️<small>1er parcours</small></div>
-        <div class="badge-i ${b.zeroErr?'':'locked'}" onclick="toast('${b.zeroErr?'Débloqué : aucune erreur en cours !':'Résolvez toutes vos erreurs'}')">✨<small>Zéro erreur</small></div>
-      </div></div>
-    <div class="section-label">Objectif du jour</div>
-    <div class="card static"><div class="row"><div class="grow"><div class="h3">${db.dailyDone}/${db.dailyGoal} activités</div><div class="bar" style="margin-top:8px"><i style="width:${Math.min(100,db.dailyDone/db.dailyGoal*100)}%;background:var(--success)"></i></div></div>
-      <button class="btn sm ghost" onclick="editGoal()">Changer</button></div></div>
-    <div class="section-label">Abonnement</div>
-    <div class="card static" style="border:1.5px solid var(--primary)"><div class="row">
-      <div class="grow"><div class="h3">Plus — 2,99 €/mois</div><div class="p">Parcours illimités · stats détaillées · erreurs avancées</div></div>
-      <span class="chip blue">Actuel</span></div></div>
-    <div class="card" onclick="showPlans()"><div class="row"><div class="grow"><div class="h3">Gérer mon abonnement</div><div class="p">Free · Plus · Premium — via l'App Store / Play Store</div></div><span class="chip violet">Voir</span></div></div>
-    <div class="section-label">Notifications</div>
-    <div class="card static"><div class="row"><div class="grow"><div class="h3">Sessions planifiées</div><div class="p">Rappel à l'heure de travail habituelle</div></div>
-      <div class="toggle ${db.notif.sessions?'on':''}" onclick="db.notif.sessions=!db.notif.sessions;save();render()"></div></div></div>
-    <div class="card static"><div class="row"><div class="grow"><div class="h3">Révisions espacées dues</div><div class="p">Quand des notions arrivent à échéance</div></div>
-      <div class="toggle ${db.notif.review?'on':''}" onclick="db.notif.review=!db.notif.review;save();render()"></div></div></div>
-    <div class="card static"><div class="row"><div class="grow"><div class="h3">Contrôles qui approchent</div><div class="p">3 jours avant chaque évaluation</div></div>
-      <div class="toggle ${db.notif.exam?'on':''}" onclick="db.notif.exam=!db.notif.exam;save();render()"></div></div></div>
-    <div class="card static"><div class="row"><div class="grow"><div class="h3">Succès et badges</div><div class="p">Célébrer les objectifs atteints</div></div>
-      <div class="toggle ${db.notif.achievements?'on':''}" onclick="db.notif.achievements=!db.notif.achievements;save();render()"></div></div></div>
-    <div class="section-label">Préférences</div>
-    <div class="card static"><div class="row"><div class="grow"><div class="h3">Retour haptique</div><div class="p">Vibration lors des corrections</div></div>
-      <div class="toggle ${db.prefs.haptics?'on':''}" onclick="db.prefs.haptics=!db.prefs.haptics;save();render();toast('Haptique '+(db.prefs.haptics?'activée':'désactivée'))"></div></div></div>
-    <div class="card static"><div class="row"><div class="grow"><div class="h3">Rappels quotidiens</div><div class="p">Une notification par jour maximum</div></div>
-      <div class="toggle ${db.prefs.reminder?'on':''}" onclick="db.prefs.reminder=!db.prefs.reminder;save();render()"></div></div></div>
     <div class="section-label">Intelligence artificielle</div>
     <div class="card static">
-      <div class="h3" style="display:flex;align-items:center;gap:8px">Analyse IA des leçons ${db.llm.key?'<span class="chip green">Clé active</span>':'<span class="chip blue">Moteur local</span>'}</div>
-      <div class="p">${db.llm.key?'Vos cours collés sont analysés par '+(db.llm.provider==='openai'?'GPT (OpenAI)':'Mistral')+'. La clé reste stockée uniquement sur cet appareil.':'Sans clé : moteur d’analyse local intégré — collez le texte de votre cours et l’IA extrait définitions, dates, notions, difficulté, puis génère les exercices depuis VOTRE contenu.'}</div>
-      <input class="inp" style="margin-top:10px" type="password" placeholder="Clé API (optionnelle) pour l’analyse LLM avancée" value="${db.llm.key}" oninput="db.llm.key=this.value.trim();save()">
+      <div class="row"><div class="grow"><div class="h3">${db.llm.key?'IA avancée':'IA locale'}</div><div class="p">${db.llm.key?'Quiz et analyses générés par '+(db.llm.provider==='openai'?'GPT':'Mistral')+'.':'Analyse et exercices générés depuis vos cours, sans clé.'}</div></div>
+        <span class="chip ${db.llm.key?'green':'blue'}">${db.llm.key?'✓ Clé':'Local'}</span></div>
+      <input class="inp" style="margin-top:10px" type="password" placeholder="Clé API Mistral ou OpenAI (optionnelle)" value="${db.llm.key}" oninput="db.llm.key=this.value.trim();save()">
       <div class="seg" style="margin-top:10px"><button class="${db.llm.provider==='mistral'?'on':''}" onclick="db.llm.provider='mistral';save();render()">Mistral</button><button class="${db.llm.provider==='openai'?'on':''}" onclick="db.llm.provider='openai';save();render()">OpenAI</button></div>
-      <div class="row" style="gap:8px;margin-top:10px"><button class="btn ghost" style="flex:1" onclick="toast(db.llm.key?'Clé enregistrée sur cet appareil ✓':'Moteur local actif — aucune clé nécessaire')">État</button><button class="btn ghost" style="flex:1" onclick="db.llm.key='';save();render();toast('Clé effacée ✓')">Effacer la clé</button></div>
+      <p class="mini" style="margin-top:10px">Sans clé : analyse locale de vos textes (définitions, dates, notions). Avec clé : quiz complet créé par le modèle. La clé reste sur cet appareil.</p>
     </div>
-    <div class="section-label">Données & confidentialité</div>
-    <div class="card" onclick="toast('Export RGPD : '+db.subjects.length+' matières, '+db.attempts.length+' tentatives, '+db.errors.length+' erreurs (démo)')"><div class="row"><div class="grow"><div class="h3">Exporter mes données</div><div class="p">Format JSON — droit à la portabilité</div></div></div></div>
-    <div class="card" onclick="if(confirm('Supprimer TOUTES vos données ? Action irréversible.'))toast('Suppression RGPD exécutée côté serveur (démo)')"><div class="row"><div class="grow"><div class="h3" style="color:var(--error)">Supprimer mes données</div><div class="p">Effacement complet et définitif</div></div></div></div>
-    <div class="card" onclick="toast('Nexora démo · React Native + Supabase · données locales')"><div class="row"><div class="grow"><div class="h3">À propos</div><div class="p">Version 0.1.0 — démo interactive</div></div></div></div>
-    <button class="btn ghost" onclick="go('auth');toast('Déconnecté')">Se déconnecter</button>`;
+    <div class="section-label">Réglages</div>
+    <div class="card static"><div class="row"><div class="grow"><div class="h3">Notifications</div><div class="p">Sessions, révisions, contrôles</div></div>
+      <div class="toggle ${db.notif.sessions?'on':''}" onclick="const on=!db.notif.sessions;db.notif={sessions:on,review:on,exam:on,achievements:on};save();render()"></div></div></div>
+    <div class="card static"><div class="row"><div class="grow"><div class="h3">Retour haptique</div></div>
+      <div class="toggle ${db.prefs.haptics?'on':''}" onclick="db.prefs.haptics=!db.prefs.haptics;save();render()"></div></div></div>
+    <div class="card static"><div class="row"><div class="grow"><div class="h3">Objectif du jour</div><div class="p">${db.dailyDone}/${db.dailyGoal} activités</div></div>
+      <button class="btn sm ghost" onclick="editGoal()">Changer</button></div></div>
+    <div class="section-label">Données</div>
+    <div class="card" onclick="exportData()"><div class="row"><div class="grow"><div class="h3">Exporter mes données</div><div class="p">Fichier JSON</div></div></div></div>
+    <div class="card" onclick="if(confirm('Effacer toutes les données de cet appareil ?')){localStorage.removeItem('nexora-demo-v4');location.reload()}"><div class="row"><div class="grow"><div class="h3" style="color:var(--error)">Réinitialiser l'application</div><div class="p">Efface tout et repart de zéro</div></div></div></div>
+    <p class="mini" style="text-align:center;margin:14px 0">Nexora démo · v0.2 · données stockées sur cet appareil</p>
+    <button class="btn ghost" onclick="go('auth')">Se déconnecter</button>`;
+}
+function exportData(){
+  const blob=new Blob([JSON.stringify(db,null,2)],{type:'application/json'});
+  const el=document.createElement('a');el.href=URL.createObjectURL(blob);el.download='nexora-donnees.json';el.click();
+  toast('Export téléchargé ✓');
 }
 function editProfile(){
   window._av=db.profile.avatar;
