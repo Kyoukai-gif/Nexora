@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Nexora — Aperçu de l'application</title>
+<style>
+  :root{
+    --primary:#2563EB; --primary-hover:#1D4ED8; --midnight:#111827;
+    --bg:#F8FAFC; --surface:#FFFFFF; --surface2:#F1F5F9; --border:#E2E8F0;
+    --text:#0F172A; --text2:#64748B; --success:#10B981; --warning:#F59E0B;
+    --error:#EF4444; --accent:#8B5CF6;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{font-family:'Inter',-apple-system,'Segoe UI',Roboto,sans-serif;background:var(--bg);color:var(--text);line-height:1.5}
+  .wrap{max-width:1080px;margin:0 auto;padding:48px 24px}
+  header.hero{text-align:center;padding:32px 0 48px}
+  .logo{display:inline-flex;align-items:center;gap:10px;margin-bottom:16px}
+  .logo-mark{width:44px;height:44px;border-radius:14px;background:var(--primary);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:20px}
+  h1{font-size:32px;font-weight:700;letter-spacing:-0.02em}
+  .tagline{color:var(--text2);font-size:16px;max-width:560px;margin:12px auto 0}
+  .badges{display:flex;gap:8px;justify-content:center;margin-top:20px;flex-wrap:wrap}
+  .badge{background:var(--surface);border:1px solid var(--border);border-radius:999px;padding:6px 14px;font-size:12px;font-weight:500;color:var(--text2)}
+  h2{font-size:20px;font-weight:600;margin:56px 0 20px;letter-spacing:-0.01em}
+  h2 span{color:var(--primary);font-variant-numeric:tabular-nums;margin-right:8px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:20px}
+  .card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:24px;box-shadow:0 1px 3px rgba(15,23,42,.04)}
+  .card h3{font-size:16px;font-weight:600;margin-bottom:6px}
+  .card p{color:var(--text2);font-size:14px}
+  .tokens{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px}
+  .token{border:1px solid var(--border);border-radius:12px;overflow:hidden;background:var(--surface)}
+  .token .swatch{height:64px}
+  .token .label{padding:10px 12px;font-size:12px}
+  .token .label b{display:block;font-weight:600;font-size:12px;color:var(--text)}
+  .token .label span{color:var(--text2);font-family:ui-monospace,monospace;font-size:11px}
+
+  /* Phone mockups */
+  .phones{display:flex;gap:28px;flex-wrap:wrap;justify-content:center}
+  .phone{width:280px;background:var(--surface);border:1px solid var(--border);border-radius:28px;padding:14px;box-shadow:0 12px 32px rgba(15,23,42,.08)}
+  .screen{background:var(--bg);border-radius:18px;padding:16px;min-height:520px;display:flex;flex-direction:column;gap:12px;position:relative}
+  .screen-title{font-size:13px;font-weight:600}
+  .screen-sub{font-size:11px;color:var(--text2)}
+  .mock-card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:12px}
+  .mock-h{font-size:12px;font-weight:600}
+  .mock-p{font-size:10.5px;color:var(--text2)}
+  .row{display:flex;align-items:center;gap:10px}
+  .dot{width:34px;height:34px;border-radius:10px;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:13px;flex-shrink:0}
+  .bar{height:6px;border-radius:999px;background:var(--surface2);overflow:hidden}
+  .bar i{display:block;height:100%;border-radius:999px;background:var(--primary)}
+  .btn{height:40px;border-radius:12px;background:var(--primary);color:#fff;font-size:12px;font-weight:600;display:flex;align-items:center;justify-content:center}
+  .btn.ghost{background:var(--surface);color:var(--text);border:1px solid var(--border)}
+  .tabbar{margin-top:auto;display:flex;justify-content:space-around;border-top:1px solid var(--border);padding-top:10px}
+  .tab{font-size:9px;color:var(--text2);text-align:center}
+  .tab.active{color:var(--primary);font-weight:600}
+  .tab .ic{width:16px;height:16px;border-radius:5px;background:var(--surface2);margin:0 auto 3px}
+  .tab.active .ic{background:var(--primary)}
+  .chip{display:inline-block;font-size:9px;font-weight:600;padding:3px 8px;border-radius:999px}
+  .chip.blue{background:#EFF6FF;color:var(--primary)}
+  .chip.green{background:#ECFDF5;color:var(--success)}
+  .chip.amber{background:#FFFBEB;color:var(--warning)}
+  .chip.violet{background:#F5F3FF;color:var(--accent)}
+  .chip.red{background:#FEF2F2;color:var(--error)}
+  .node{display:flex;gap:10px;align-items:flex-start}
+  .node .dot{width:28px;height:28px;font-size:11px;border-radius:9px}
+  .line{width:2px;flex:0 0 2px;height:18px;background:var(--border);margin-left:13px}
+  .stat-row{display:flex;gap:8px}
+  .stat-box{flex:1;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:10px;text-align:center}
+  .stat-box b{font-size:15px;font-variant-numeric:tabular-nums}
+  .stat-box span{display:block;font-size:9px;color:var(--text2)}
+  .cols .bar i{background:var(--primary)}
+  .cols{display:flex;gap:6px;align-items:flex-end;height:64px;padding:0 4px}
+  .cols div{flex:1;background:var(--surface2);border-radius:6px 6px 2px 2px;position:relative}
+  .cols div i{position:absolute;bottom:0;left:0;right:0;border-radius:6px 6px 2px 2px;background:var(--primary)}
+
+  .phases{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px}
+  .phase{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:16px}
+  .phase .num{font-size:11px;font-weight:700;color:var(--primary);letter-spacing:.08em;text-transform:uppercase}
+  .phase h4{font-size:15px;font-weight:600;margin:4px 0 6px}
+  .phase ul{list-style:none;font-size:12px;color:var(--text2)}
+  .phase li{padding:3px 0;border-bottom:1px dashed var(--surface2)}
+  .phase li:last-child{border:none}
+  footer{margin-top:64px;padding-top:24px;border-top:1px solid var(--border);color:var(--text2);font-size:13px;text-align:center}
+  a{color:var(--primary);text-decoration:none;font-weight:500}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="hero">
+    <div class="logo"><div class="logo-mark">N</div></div>
+    <h1>Nexora</h1>
+    <p class="tagline">Application mobile EdTech premium — importez vos cours, l'IA les structure, un moteur pédagogique adaptatif vous prépare jusqu'au contrôle.</p>
+    <div class="badges">
+      <span class="badge">React Native · Expo</span>
+      <span class="badge">TypeScript strict</span>
+      <span class="badge">Supabase + RLS</span>
+      <span class="badge">IA provider-agnostic</span>
+      <span class="badge">45 tests unitaires</span>
+    </div>
+  </header>
+
+  <h2><span>01</span>Aperçu des écrans</h2>
+  <div class="phones">
+
+    <div class="phone"><div class="screen">
+      <div><div class="screen-title">Bonjour 👋</div><div class="screen-sub">Prêt pour aujourd'hui ?</div></div>
+      <div class="mock-card">
+        <div class="row"><div class="dot" style="background:var(--primary)">H</div>
+          <div style="flex:1"><div class="mock-h">Histoire — L'URSS de Staline</div><div class="mock-p">Contrôle vendredi · 4 jours restants</div></div>
+          <span class="chip amber">J-4</span></div>
+        <div class="bar" style="margin-top:10px"><i style="width:62%"></i></div>
+        <div class="mock-p" style="margin-top:6px">62% de maîtrise · 12 notions</div>
+      </div>
+      <div class="mock-card">
+        <div class="mock-h">Prochaine activité</div>
+        <div class="mock-p">S'entraîner — Questions ouvertes</div>
+        <span class="chip blue" style="margin-top:6px">Disponible</span>
+      </div>
+      <div class="mock-card">
+        <div class="mock-h">Objectif du jour</div>
+        <div class="bar" style="margin-top:8px"><i style="width:50%;background:var(--success)"></i></div>
+        <div class="mock-p" style="margin-top:6px">2 activités sur 4 · série de 6 jours 🔥</div>
+      </div>
+      <div class="tabbar">
+        <div class="tab active"><div class="ic"></div>Accueil</div>
+        <div class="tab"><div class="ic"></div>Cours</div>
+        <div class="tab"><div class="ic"></div>Parcours</div>
+        <div class="tab"><div class="ic"></div>Stats</div>
+        <div class="tab"><div class="ic"></div>Compte</div>
+      </div>
+    </div></div>
+
+    <div class="phone"><div class="screen">
+      <div><div class="screen-title">Mon parcours</div><div class="screen-sub">Histoire · L'URSS de Staline</div></div>
+      <div class="node"><div class="dot" style="background:var(--success)">✓</div><div><div class="mock-h">Comprendre le régime</div><div class="mock-p">Lecture guidée · maîtrisé</div></div></div>
+      <div class="line"></div>
+      <div class="node"><div class="dot" style="background:var(--success)">✓</div><div><div class="mock-h">Identifier les caractéristiques</div><div class="mock-p">Questions de compréhension · 82%</div></div></div>
+      <div class="line"></div>
+      <div class="node"><div class="dot" style="background:var(--primary)">→</div><div><div class="mock-h">Mémoriser les dates</div><div class="mock-p">Cartes de mémorisation</div><span class="chip blue">En cours</span></div></div>
+      <div class="line"></div>
+      <div class="node"><div class="dot" style="background:var(--surface2);color:var(--text2)">4</div><div><div class="mock-h">Expliquer les mécanismes</div><div class="mock-p">Se débloque à 65% de maîtrise</div></div></div>
+      <div class="line"></div>
+      <div class="node"><div class="dot" style="background:var(--surface2);color:var(--text2)">🔒</div><div><div class="mock-h">Contrôle blanc</div><div class="mock-p">Simulation</div></div></div>
+      <div class="tabbar">
+        <div class="tab"><div class="ic"></div>Accueil</div>
+        <div class="tab"><div class="ic"></div>Cours</div>
+        <div class="tab active"><div class="ic"></div>Parcours</div>
+        <div class="tab"><div class="ic"></div>Stats</div>
+        <div class="tab"><div class="ic"></div>Compte</div>
+      </div>
+    </div></div>
+
+    <div class="phone"><div class="screen">
+      <div><div class="screen-title">Exercice</div><div class="screen-sub">S'entraîner · Question 3/8</div></div>
+      <span class="chip violet">QCM à choix multiple</span>
+      <div class="mock-card">
+        <div class="mock-h">Quelles mesures caractérisent la collectivisation ?</div>
+      </div>
+      <div class="mock-card"><div class="row"><span class="chip green">A</span><div class="mock-h" style="font-weight:500">Regroupement des terres en kolkhozes</div></div></div>
+      <div class="mock-card" style="border-color:var(--primary)"><div class="row"><span class="chip blue">B</span><div class="mock-h" style="font-weight:500">Réquisition des récoltes par l'État</div><span class="chip green">✓</span></div></div>
+      <div class="mock-card"><div class="row"><span class="chip violet">C</span><div class="mock-h" style="font-weight:500">Nationalisation des usines</div><span class="chip red">hors sujet</span></div></div>
+      <div class="mock-card">
+        <div class="mock-p"><b style="color:var(--text)">Correction —</b> Réponse partielle : la nationalisation relève d'une autre notion. Notion concernée : <b>Collectivisation</b>. Niveau de maîtrise actualisé.</div>
+      </div>
+      <div class="btn">Valider ma réponse</div>
+      <div class="tabbar">
+        <div class="tab"><div class="ic"></div>Accueil</div>
+        <div class="tab"><div class="ic"></div>Cours</div>
+        <div class="tab active"><div class="ic"></div>Parcours</div>
+        <div class="tab"><div class="ic"></div>Stats</div>
+        <div class="tab"><div class="ic"></div>Compte</div>
+      </div>
+    </div></div>
+
+    <div class="phone"><div class="screen">
+      <div><div class="screen-title">Statistiques</div><div class="screen-sub">Estimation — jamais une garantie</div></div>
+      <div class="mock-card" style="text-align:center">
+        <div class="mock-p">Note estimée</div>
+        <div style="font-size:30px;font-weight:700;font-variant-numeric:tabular-nums">14,5<span style="font-size:14px;color:var(--text2)">/20</span></div>
+        <div class="mock-p">Intervalle 12,5 – 16,5 · confiance moyenne</div>
+      </div>
+      <div class="stat-row">
+        <div class="stat-box"><b style="color:var(--success)">7</b><span>acquises</span></div>
+        <div class="stat-box"><b style="color:var(--warning)">3</b><span>fragiles</span></div>
+        <div class="stat-box"><b style="color:var(--error)">2</b><span>à travailler</span></div>
+      </div>
+      <div class="mock-card">
+        <div class="mock-h">Réussite par chapitre</div>
+        <div class="cols" style="margin-top:10px">
+          <div style="height:80%"><i style="height:100%"></i></div>
+          <div style="height:55%"><i style="height:100%;background:var(--warning)"></i></div>
+          <div style="height:90%"><i style="height:100%"></i></div>
+          <div style="height:35%"><i style="height:100%;background:var(--error)"></i></div>
+          <div style="height:70%"><i style="height:100%"></i></div>
+        </div>
+      </div>
+      <div class="mock-card"><div class="row"><div class="dot" style="background:var(--accent);width:28px;height:28px;font-size:11px">XP</div>
+        <div style="flex:1"><div class="mock-h">Niveau 8</div><div class="bar" style="margin-top:4px"><i style="width:64%;background:var(--accent)"></i></div></div></div></div>
+      <div class="tabbar">
+        <div class="tab"><div class="ic"></div>Accueil</div>
+        <div class="tab"><div class="ic"></div>Cours</div>
+        <div class="tab"><div class="ic"></div>Parcours</div>
+        <div class="tab active"><div class="ic"></div>Stats</div>
+        <div class="tab"><div class="ic"></div>Compte</div>
+      </div>
+    </div></div>
+
+  </div>
+
+  <h2><span>02</span>Design system</h2>
+  <div class="card">
+    <div class="tokens">
+      <div class="token"><div class="swatch" style="background:#2563EB"></div><div class="label"><b>Primary</b><span>#2563EB</span></div></div>
+      <div class="token"><div class="swatch" style="background:#111827"></div><div class="label"><b>Midnight</b><span>#111827</span></div></div>
+      <div class="token"><div class="swatch" style="background:#F8FAFC;border-bottom:1px solid var(--border)"></div><div class="label"><b>Background</b><span>#F8FAFC</span></div></div>
+      <div class="token"><div class="swatch" style="background:#10B981"></div><div class="label"><b>Success</b><span>#10B981</span></div></div>
+      <div class="token"><div class="swatch" style="background:#F59E0B"></div><div class="label"><b>Warning</b><span>#F59E0B</span></div></div>
+      <div class="token"><div class="swatch" style="background:#EF4444"></div><div class="label"><b>Error</b><span>#EF4444</span></div></div>
+      <div class="token"><div class="swatch" style="background:#8B5CF6"></div><div class="label"><b>Accent</b><span>#8B5CF6</span></div></div>
+      <div class="token"><div class="swatch" style="background:#F1F5F9"></div><div class="label"><b>Surface 2</b><span>#F1F5F9</span></div></div>
+    </div>
+    <p style="margin-top:16px;font-size:13px;color:var(--text2)">Typographie Inter (400/500/600/700) · grille de 4 px · rayons 12–18 px · ombres diffuses légères · icônes vectorielles Lucide · micro-interactions Reanimated · feedback haptique.</p>
+  </div>
+
+  <h2><span>03</span>Moteur pédagogique — 5 phases</h2>
+  <div class="phases">
+    <div class="phase"><div class="num">Phase 1</div><h4>Comprendre</h4><ul><li>Lecture guidée</li><li>Questions de compréhension</li><li>Relations entre notions</li></ul></div>
+    <div class="phase"><div class="num">Phase 2</div><h4>Apprendre</h4><ul><li>Mémorisation active</li><li>Cartes de mémorisation</li><li>Restitution écrite</li></ul></div>
+    <div class="phase"><div class="num">Phase 3</div><h4>S'entraîner</h4><ul><li>Questions ouvertes</li><li>Exercices d'application</li><li>Analyse de document</li></ul></div>
+    <div class="phase"><div class="num">Phase 4</div><h4>Consolider</h4><ul><li>Révision ciblée</li><li>Rappel différé (FSRS)</li><li>Correction des erreurs</li></ul></div>
+    <div class="phase"><div class="num">Phase 5</div><h4>Simuler</h4><ul><li>Contrôle blanc</li><li>Conditions réelles</li><li>Validation finale</li></ul></div>
+  </div>
+
+  <h2><span>04</span>Architecture & qualité</h2>
+  <div class="grid">
+    <div class="card"><h3>Domaine pur et testé</h3><p>Répétition espacée inspirée FSRS, planificateur contraint par le temps réel, correction multi-types, estimation de note avec intervalle d'incertitude, taxonomie des erreurs en 6 types — le tout sans dépendance UI, couvert par 45 tests unitaires.</p></div>
+    <div class="card"><h3>Règles d'or respectées</h3><p>Une réponse obtenue avec l'aide affichée ne compte jamais comme une maîtrise autonome. Une erreur ne disparaît qu'après 3 validations indépendantes. Le temps insuffisant est signalé, jamais masqué. L'estimation de note n'est jamais une garantie.</p></div>
+    <div class="card"><h3>Backend sécurisé</h3><p>24 tables PostgreSQL avec RLS owner-only, 3 Edge Functions IA (Mistral / OpenAI / Anthropic en repli), clés API exclusivement côté serveur, cache des générations 24 h, versionnage des contenus IA, suppression RGPD en un appel.</p></div>
+  </div>
+
+  <footer>
+    Code source complet : <a href="https://github.com/Kyoukai-gif/Nexora">github.com/Kyoukai-gif/Nexora</a> · 90 fichiers · TypeScript strict 0 erreur · 45/45 tests verts
+  </footer>
+
+</div>
+</body>
+</html>
