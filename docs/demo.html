@@ -165,8 +165,7 @@
   <div class="statusbar"><span>9:41</span><span>●●● ⌁ ▮</span></div>
   <div id="view"></div>
   <div class="tabbar" id="tabbar">
-    <button class="tab" data-t="home" onclick="go('home')"><svg viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V21H3z"/></svg>Accueil</button>
-    <button class="tab" data-t="courses" onclick="go('courses')"><svg viewBox="0 0 24 24"><path d="M4 19V5a2 2 0 0 1 2-2h13v18H6a2 2 0 0 1-2-2zm0 0a2 2 0 0 1 2-2h13"/></svg>Cours</button>
+    <button class="tab" data-t="courses" onclick="go('courses')"><svg viewBox="0 0 24 24"><path d="M4 19V5a2 2 0 0 1 2-2h13v18H6a2 2 0 0 1-2-2zm0 0a2 2 0 0 1 2-2h13"/></svg>Matières</button>
     <button class="tab" data-t="paths" onclick="go('paths')"><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="2.5"/><circle cx="12" cy="19" r="2.5"/><path d="M12 7.5v9"/></svg>Parcours</button>
     <button class="tab" data-t="stats" onclick="go('stats')"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Stats</button>
     <button class="tab" data-t="account" onclick="go('account')"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 5-5 8-5s6.5 1 8 5"/></svg>Compte</button>
@@ -325,10 +324,10 @@ const $=id=>document.getElementById(id);
 function toast(m){const t=$('toast');t.textContent=m;t.classList.add('show');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('show'),2800)}
 function modal(html){$('modal-root').innerHTML=`<div class="modal-bg" onclick="if(event.target===this)closeModal()"><div class="modal">${html}</div></div>`}
 function closeModal(){$('modal-root').innerHTML=''}
-const tabMap={home:'home',courses:'courses',subject:'courses',lessons:'courses',assessmentNew:'courses',paths:'paths',path:'paths',activity:'paths',stats:'stats',mistakes:'home',errorRevise:'home',account:'account',auth:null};
+const tabMap={courses:'courses',subject:'courses',lessons:'courses',assessmentNew:'courses',paths:'paths',path:'paths',activity:'paths',stats:'stats',errorRevise:'stats',account:'account',auth:null};
 function go(s,p){cur=s;param=p||null;render();$('view').scrollTop=0;$('tabbar').style.display=tabMap[s]===null?'none':'flex';
   document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('active',t.dataset.t===tabMap[s]))}
-function render(){const v=$('view');({auth:rAuth,home:rHome,courses:rCourses,subject:rSubject,lessons:rLessons,assessmentNew:rAssessNew,paths:rPaths,path:rPath,activity:rActivity,stats:rStats,mistakes:rMistakes,errorRevise:rErrorRevise,account:rAccount})[cur](v)}
+function render(){const v=$('view');({auth:rAuth,courses:rCourses,subject:rSubject,lessons:rLessons,assessmentNew:rAssessNew,paths:rPaths,path:rPath,activity:rActivity,stats:rStats,errorRevise:rErrorRevise,account:rAccount})[cur](v)}
 
 /* ================= AUTH ================= */
 function rAuth(v){v.innerHTML=`
@@ -337,7 +336,7 @@ function rAuth(v){v.innerHTML=`
     <p class="sub" style="margin-bottom:24px">Révisez mieux. Mémorisez durablement.</p>
     <div class="field">eleve@example.fr</div>
     <div class="field">••••••••••</div>
-    <button class="btn" onclick="go('home');toast('Bienvenue ! Votre planning du jour est prêt.')">Se connecter</button>
+    <button class="btn" onclick="go('courses');toast('Bienvenue ! Votre planning du jour est prêt.')">Se connecter</button>
     <button class="btn ghost" onclick="toast('Inscription — consentement parental requis pour les mineurs')">Créer un compte</button>
     <button class="btn ghost" onclick="toast('Lien de réinitialisation envoyé (démo)')">Mot de passe oublié</button>
   </div>`}
@@ -369,7 +368,7 @@ function rHome(v){
         <button class="btn sm ghost" onclick="editGoal()">⚙</button></div>
       <div class="bar"><i style="width:${Math.min(100,db.dailyDone/db.dailyGoal*100)}%;background:var(--success)"></i></div>
     </div>
-    <div class="card" onclick="go('mistakes')">
+    <div class="card" onclick="go('stats')">
       <div class="row"><div class="dot" style="background:var(--error)">!</div>
         <div class="grow"><div class="h3">Mes erreurs</div><div class="p">${db.errors.filter(e=>e.valid<3).length} en cours · ${db.errors.filter(e=>e.n>=2&&e.valid<3).length} récurrente(s)</div></div>
         <span class="chip red">Priorité</span></div>
@@ -390,7 +389,7 @@ function rCourses(v){
   const totalL=db.subjects.reduce((x,s)=>x+s.chapters.reduce((y,c)=>y+c.lessons.length,0),0);
   const readyL=db.subjects.reduce((x,s)=>x+s.chapters.reduce((y,c)=>y+c.lessons.filter(l=>l.status==='ready').length,0),0);
   v.innerHTML=`
-    <h2 class="title">Mes cours</h2>
+    <h2 class="title">Mes matières</h2>
     <p class="sub">${db.subjects.length} matière${db.subjects.length>1?'s':''} · ${totalL} leçon${totalL>1?'s':''} (${readyL} analysée${readyL>1?'s':''})</p>
     ${db.subjects.map(s=>{
       const tl=s.chapters.reduce((x,c)=>x+c.lessons.length,0),tr=s.chapters.reduce((x,c)=>x+c.lessons.filter(l=>l.status==='ready').length,0);
@@ -419,24 +418,33 @@ function createSubject(){
 }
 function rSubject(v){
   const s=S(param);if(!s){go('courses');return}
-  const n=s.chapters.reduce((x,c)=>x+c.lessons.reduce((y,l)=>y+(l.notions||[]).length,0),0);
+  const totalN=s.chapters.reduce((x,c)=>x+c.lessons.reduce((y,l)=>y+(l.notions||[]).length,0),0);
+  const totalL=s.chapters.reduce((x,c)=>x+c.lessons.length,0);
   v.innerHTML=`
-    <button class="back" onclick="go('courses')">← Mes cours</button>
-    <h2 class="title">${s.name}</h2><p class="sub">${s.chapters.length} chapitre(s) · ${n} notions extraites</p>
-    ${s.chapters.map(c=>{
-      const nl=c.lessons.reduce((x,l)=>x+(l.notions||[]).length,0);
-      const pd=c.lessons.reduce((x,l)=>x+(l.parts?.defs||0),0),dt=c.lessons.reduce((x,l)=>x+(l.parts?.dates||0),0),fm=c.lessons.reduce((x,l)=>x+(l.parts?.form||0),0);
-      return`<div class="card" onclick="go('lessons','${c.id}')">
-        <div class="row"><div class="grow"><div class="h3">${c.name}</div>
-          <div class="p">${c.lessons.length} leçon(s) · ${nl} notions · ${pd} déf. · ${dt} dates${fm?' · '+fm+' formules':''}</div></div>
-          <span class="chip ${c.lessons.length&&c.lessons.every(l=>l.status==='ready')?'green':'amber'}">${c.lessons.length&&c.lessons.every(l=>l.status==='ready')?'Prêt':'…'}</span></div>
-      </div>`}).join('')||'<div class="empty"><b>Aucun chapitre</b>Créez un chapitre pour organiser vos leçons.</div>'}
+    <button class="back" onclick="go('courses')">← Mes matières</button>
+    <h2 class="title">${s.name}</h2>
+    <p class="sub">${s.chapters.length} chapitre(s) · ${totalL} leçon(s) · ${totalN} notions</p>
+    ${s.chapters.map(c=>`
+      <div class="section-label">${c.name}</div>
+      ${c.lessons.map(l=>`
+        <div class="card" onclick="lessonDetail('${l.id}')">
+          <div class="row"><div class="dot" style="background:${s.color};width:36px;height:36px;font-size:13px">📄</div>
+            <div class="grow"><div class="h4">${l.title}</div>
+              <div class="p">${l.status==='ready'?(l.notions||[]).length+' notions extraites':'Analyse IA en cours…'}</div></div>
+            <span class="chip ${l.status!=='ready'?'amber':l.diff>=7?'red':l.diff>=5?'amber':'green'}">${l.status==='ready'?'Difficulté '+l.diff+'/10':'…'}</span></div>
+        </div>`).join('')||'<div class="p" style="padding:0 2px 8px">Aucune leçon — ajoutez vos cours au fur et à mesure.</div>'}`).join('')||'<div class="empty"><b>Aucun chapitre</b>Commencez par ajouter une leçon.</div>'}
+    <button class="btn" onclick="addLessonToSubject('${s.id}')">📥 Ajouter une leçon</button>
     <button class="btn ghost" onclick="newChapter('${s.id}')">+ Nouveau chapitre</button>
-    <button class="btn" onclick="startAssessment('${s.id}')">📝 Créer un contrôle</button>
-    <div class="row" style="margin-top:10px;gap:8px">
+    <button class="btn" onclick="startAssessment('${s.id}')">📝 Ajouter un contrôle</button>
+    <div class="row" style="gap:8px;margin-top:10px">
       <button class="btn ghost sm" style="flex:1" onclick="renameSubject('${s.id}')">Renommer</button>
       <button class="btn ghost sm" style="flex:1" onclick="deleteSubject('${s.id}')">Supprimer</button>
     </div>`;
+}
+function addLessonToSubject(sid){
+  const s=S(sid);
+  if(!s.chapters.length){s.chapters.push({id:uid(),name:'Chapitre 1',lessons:[]});save()}
+  importLesson(s.chapters[s.chapters.length-1].id,sid);
 }
 function renameSubject(sid){
   modal(`<h3>Renommer la matière</h3><input class="inp" id="rn" value="${S(sid).name}"><button class="btn" onclick="const n=$('rn').value.trim();if(n){S('${sid}').name=n;save();closeModal();render();toast('Matière renommée ✓')}">Enregistrer</button>`);
@@ -515,114 +523,81 @@ function doImport(cid,sid,type){
   },2200);
 }
 
-/* ================= CONTRÔLE (wizard 5 étapes) ================= */
-let as={step:1};
+/* ================= CONTRÔLE (formulaire + IA) ================= */
+let as={};
 function startAssessment(sid){
-  as={step:1,subjectId:sid,title:'',date:dISO(new Date(Date.now()+7*86400000)),time:'08:00',type:'Contrôle écrit',
-      chapters:[],imp:{},hasDefs:true,hasDates:true,hasForm:false,hasSchemas:false,
-      target:14,mastery:'Bon',mem:"Retenir l'essentiel",difficulty:2,
-      dailyMin:45,sessionMin:25,daysAvail:[1,1,1,1,1,1,0],
-      known:'Aucune',weak:'',pref:'Aucune préférence'};
+  as={subjectId:sid,title:'',date:dISO(new Date(Date.now()+7*86400000)),time:'08:00',type:'Contrôle écrit',
+      target:16,dailyMin:45,daysAvail:[1,1,1,1,1,1,0],difficulty:1,hasDefs:true,hasDates:true,hasForm:false,mem:"Retenir l'essentiel"};
   go('assessmentNew');
 }
-function asNav(d){as.step+=d;render()}
+function asToggleDay(i){as.daysAvail[i]=as.daysAvail[i]?0:1;render()}
+function asToggle(k){as[k]=!as[k];render()}
 function rAssessNew(v){
   const s=S(as.subjectId);if(!s){go('courses');return}
-  const sel=s.chapters.filter(c=>as.chapters.includes(c.id));
-  const notions=sel.reduce((x,c)=>x+c.lessons.reduce((y,l)=>y+(l.notions||[]).length,0),0);
+  const notions=s.chapters.reduce((x,c)=>x+c.lessons.reduce((y,l)=>y+(l.notions||[]).length,0),0);
   let workdays=0;for(let i=0;i<daysUntil(as.date);i++){if(as.daysAvail[(new Date(Date.now()+i*86400000).getDay()+6)%7])workdays++}
   const capacity=workdays*as.dailyMin;
-  const load=Math.round(notions*(1+as.difficulty*.15)*(as.known==='La plupart'?.6:as.known==='Quelques-unes'?.8:1)*6.5);
+  const load=Math.round(notions*(1+as.difficulty*.15)*6.5);
   v.innerHTML=`
     <button class="back" onclick="go('subject','${as.subjectId}')">← ${s.name}</button>
-    <h2 class="title">Nouveau contrôle</h2><p class="sub">Étape ${as.step} sur 5</p>
-    <div class="steps">${[1,2,3,4,5].map(i=>`<i class="${i<=as.step?'on':''}"></i>`).join('')}</div>
-    ${as.step===1?`
-      <div class="card static"><div class="h4" style="margin-bottom:8px">Informations générales</div>
-        <input class="inp" placeholder="Nom du contrôle" value="${as.title}" oninput="as.title=this.value">
-        <div class="p" style="margin-bottom:4px">Matière : <b style="color:var(--text)">${s.name}</b></div>
-        <div style="display:flex;gap:8px;margin:10px 0">
-          <input class="inp" style="margin:0" type="date" value="${as.date}" onchange="as.date=this.value">
-          <input class="inp" style="margin:0" type="time" value="${as.time}" onchange="as.time=this.value">
-        </div>
-        <div class="p" style="margin-bottom:6px">Type d'évaluation</div>
-        <div class="seg">${['Contrôle écrit','DST','Interrogation','Oral'].map(t=>`<button class="${as.type===t?'on':''}" onclick="as.type='${t}';render()">${t}</button>`).join('')}</div>
-      </div>`:''}
-    ${as.step===2?`
-      <div class="card static"><div class="h4" style="margin-bottom:8px">Chapitres concernés</div>
-        ${s.chapters.map(c=>`<div class="chk ${as.chapters.includes(c.id)?'sel':''}" onclick="tgl('${c.id}')">
-          <div class="box">${as.chapters.includes(c.id)?'✓':''}</div>
-          <div class="grow"><div class="h4">${c.name}</div><div class="p">${c.lessons.reduce((x,l)=>x+(l.notions||[]).length,0)} notions · ${c.lessons.length} leçon(s)</div></div></div>`).join('')||'<div class="p">Aucun chapitre — retournez en créer un.</div>'}
-        ${sel.length?`<div class="h4" style="margin:12px 0 6px">Importance des chapitres</div>
-        ${sel.map(c=>`<div style="margin-bottom:8px"><div class="p" style="margin:0 0 4px">${c.name}</div>
-          <div class="seg" style="margin:0">${['Secondaire','Important','Capital'].map((t,i)=>`<button class="${(as.imp[c.id]||1)===i?'on':''}" onclick="as.imp['${c.id}']=${i};render()">${t}</button>`).join('')}</div></div>`).join('')}
-        <div class="h4" style="margin:12px 0 6px">Contenu du contrôle</div>
-        ${[['hasDefs','Définitions à apprendre'],['hasDates','Dates à connaître'],['hasForm','Formules / démonstrations'],['hasSchemas','Schémas à savoir refaire']].map(p=>
-          `<div class="chk" style="margin-bottom:6px" onclick="as.${p[0]}=!as.${p[0]};render()"><div class="box" style="${as[p[0]]?'background:var(--success);border-color:var(--success)':''}">${as[p[0]]?'✓':''}</div><div class="grow"><div class="h4" style="font-size:13px">${p[1]}</div></div></div>`).join('')}`:''}
-      </div>`:''}
-    ${as.step===3?`
-      <div class="card static"><div class="h4" style="margin-bottom:8px">Objectifs</div>
-        <div class="p" style="margin-bottom:4px">Note visée</div>
-        <div class="seg">${[10,12,14,16,18].map(t=>`<button class="${as.target===t?'on':''}" onclick="as.target=${t};render()">${t}/20</button>`).join('')}</div>
-        <div class="p" style="margin-bottom:4px">Niveau de maîtrise souhaité</div>
-        <div class="seg">${['Essentiel','Bon','Excellant'].map(t=>`<button class="${as.mastery===t?'on':''}" onclick="as.mastery='${t}';render()">${t}</button>`).join('')}</div>
-        <div class="p" style="margin-bottom:4px">Objectif de mémorisation</div>
-        <div class="seg">${["Comprendre","Retenir l'essentiel",'Mémoriser en détail'].map(t=>`<button class="${as.mem===t?'on':''}" onclick="as.mem='${t}';render()">${t}</button>`).join('')}</div>
-        <div class="p" style="margin-bottom:4px">Difficulté estimée du contrôle</div>
-        <div class="seg">${['Accessible','Moyen','Difficile'].map((t,i)=>`<button class="${as.difficulty===i?'on':''}" onclick="as.difficulty=${i};render()">${t}</button>`).join('')}</div>
-      </div>`:''}
-    ${as.step===4?`
-      <div class="card static"><div class="h4" style="margin-bottom:8px">Disponibilité</div>
-        <div class="p" style="margin-bottom:4px">Jours disponibles (les autres = repos)</div>
-        <div class="daychips">${DAYNAMES.map((d,i)=>`<button class="daychip ${as.daysAvail[i]?'on':''}" onclick="as.daysAvail[${i}]=as.daysAvail[${i}]?0:1;render()">${d}</button>`).join('')}</div>
-        <div class="p" style="margin:8px 0 4px">Temps de travail par jour</div>
-        <div class="seg">${[20,30,45,60,90].map(m=>`<button class="${as.dailyMin===m?'on':''}" onclick="as.dailyMin=${m};render()">${m} min</button>`).join('')}</div>
-        <div class="p" style="margin-bottom:4px">Durée d'une session</div>
-        <div class="seg">${[15,25,35,45].map(m=>`<button class="${as.sessionMin===m?'on':''}" onclick="as.sessionMin=${m};render()">${m} min</button>`).join('')}</div>
-      </div>`:''}
-    ${as.step===5?`
-      <div class="card static"><div class="h4" style="margin-bottom:8px">Profil pédagogique</div>
-        <div class="p" style="margin-bottom:4px">Notions déjà maîtrisées</div>
-        <div class="seg">${['Aucune','Quelques-unes','La plupart'].map(t=>`<button class="${as.known===t?'on':''}" onclick="as.known='${t}';render()">${t}</button>`).join('')}</div>
-        <input class="inp" placeholder="Notions difficiles (optionnel)" value="${as.weak}" oninput="as.weak=this.value">
-        <div class="p" style="margin-bottom:4px">Préférence d'apprentissage</div>
-        <div class="seg">${['Aucune préférence','Visuel','Écrit','Écoute'].map(t=>`<button class="${as.pref===t?'on':''}" onclick="as.pref='${t}';render()">${t}</button>`).join('')}</div>
+    <h2 class="title">Ajouter un contrôle</h2><p class="sub">L'IA construira le parcours de révision.</p>
+    <div class="card static">
+      <input class="inp" placeholder="Nom du contrôle (ex : Contrôle chap. 1)" value="${as.title}" oninput="as.title=this.value">
+      <div style="display:flex;gap:8px;margin-bottom:10px">
+        <input class="inp" style="margin:0" type="date" value="${as.date}" onchange="as.date=this.value">
+        <input class="inp" style="margin:0" type="time" value="${as.time}" onchange="as.time=this.value">
       </div>
-      <div class="card static" style="border-left:3px solid ${notions&&capacity>=load?'var(--success)':notions?'var(--warning)':'var(--border)'}">
-        <div class="h3">Récapitulatif</div>
-        <div class="p" style="margin-top:6px">📘 ${notions} notions · ${sel.length} chapitre(s)<br>📅 Contrôle le ${fmtDate(as.date)}${as.time?' à '+as.time:''} (${as.type})<br>🎯 Note visée ${as.target}/20 · maîtrise ${as.mastery.toLowerCase()} · ${as.mem.toLowerCase()}<br>⏱ ${workdays} jour(s) de travail × ${as.dailyMin} min = <b style="color:var(--text)">${Math.floor(capacity/60)}h${String(capacity%60).padStart(2,'0')}</b> disponibles<br>📚 Charge estimée : <b style="color:var(--text)">${Math.floor(load/60)}h${String(load%60).padStart(2,'0')}</b></div>
-        ${notions?(capacity>=load?'<div class="chip green" style="margin-top:8px">Couverture complète possible ✓</div>':'<div class="chip amber" style="margin-top:8px">Temps insuffisant — priorisation appliquée ⚠</div>'):''}
-      </div>`:''}
-    <div class="row" style="gap:8px;margin-top:6px">
-      ${as.step>1?`<button class="btn ghost" style="flex:1" onclick="asNav(-1)">Retour</button>`:''}
-      ${as.step<5?`<button class="btn" style="flex:2" ${as.step===2&&!as.chapters.length?'disabled':''} onclick="asNav(1)">Continuer</button>`
-        :`<button class="btn" ${!notions||!as.title.trim()?'disabled':''} onclick="createAssessment()">Générer mon parcours</button>`}
-    </div>`;
+      <div class="p" style="margin-bottom:4px">Note visée</div>
+      <div class="seg">${[15,16,17,18,19,20].map(t=>`<button class="${as.target===t?'on':''}" onclick="as.target=${t};render()">${t}${t===20?'+':''}</button>`).join('')}</div>
+      <div class="p" style="margin-bottom:4px">Temps de révision par jour</div>
+      <div class="seg">${[20,30,45,60].map(m=>`<button class="${as.dailyMin===m?'on':''}" onclick="as.dailyMin=${m};render()">${m} min</button>`).join('')}</div>
+      <div class="p" style="margin-bottom:4px">Jours de révision</div>
+      <div class="daychips">${DAYNAMES.map((d,i)=>`<button class="daychip ${as.daysAvail[i]?'on':''}" onclick="asToggleDay(${i})">${d}</button>`).join('')}</div>
+      <div class="p" style="margin:8px 0 4px">Type & difficulté</div>
+      <div class="seg">${['Contrôle écrit','DST','Interrogation'].map(t=>`<button class="${as.type===t?'on':''}" onclick="as.type='${t}';render()">${t}</button>`).join('')}</div>
+      <div class="seg">${['Accessible','Moyen','Difficile'].map((t,i)=>`<button class="${as.difficulty===i?'on':''}" onclick="as.difficulty=${i};render()">${t}</button>`).join('')}</div>
+      <div class="row" style="gap:8px">
+        ${[['hasDefs','Définitions'],['hasDates','Dates'],['hasForm','Formules']].map(pp=>`<button class="btn ghost sm" style="flex:1;${as[pp[0]]?'border-color:var(--primary);color:var(--primary)':''}" onclick="asToggle('${pp[0]}')">${as[pp[0]]?'✓ ':''}${pp[1]}</button>`).join('')}
+      </div>
+    </div>
+    <div class="card static" style="border-left:3px solid ${notions&&capacity>=load?'var(--success)':notions?'var(--warning)':'var(--border)'}">
+      <div class="h4">L'IA planifie</div>
+      <div class="p">${workdays} jour(s) de révision × ${as.dailyMin} min = <b style="color:var(--text)">${Math.floor(capacity/60)}h${String(capacity%60).padStart(2,'0')}</b> pour ${notions} notions (charge ≈ ${Math.floor(load/60)}h${String(load%60).padStart(2,'0')}). ${notions?(capacity>=load?'Couverture complète possible ✓':'Priorisation des notions les plus importantes ⚠'):'Ajoutez des leçons pour affiner.'}</div>
+    </div>
+    <button class="btn" ${!notions?'disabled':''} onclick="createAssessment()">✨ Générer mon parcours par l'IA</button>`;
 }
-function tgl(cid){const i=as.chapters.indexOf(cid);i>=0?as.chapters.splice(i,1):as.chapters.push(cid);delete as.imp[cid];render()}
 function createAssessment(){
   const s=S(as.subjectId);
+  const chs=s.chapters;
+  const lessons=chs.flatMap(c=>c.lessons);
+  const notions=lessons.reduce((x,l)=>x+(l.notions||[]).length,0);
+  const defs=lessons.reduce((x,l)=>x+(l.parts?.defs||0),0);
+  const chName=chs[0]?chs[0].name:s.name;
+  const l1=lessons[0]?lessons[0].title:'vos leçons';
+  const l2=lessons[1]?lessons[1].title:l1;
   const phases=[
-    {phase:'understand',title:'Comprendre les fondamentaux',kind:'read'},
-    {phase:'understand',title:'Questions de compréhension',kind:'qcm'},
-    {phase:'learn',title:'Mémoriser '+(as.hasDefs?'les définitions':'les notions clés'),kind:'flash'},
-    {phase:'learn',title:'Restitution écrite',kind:'open'},
+    {phase:'understand',title:'Comprendre : '+chName,kind:'read'},
+    {phase:'understand',title:'Questions — '+l1,kind:'qcm'},
+    {phase:'learn',title:'Mémoriser : '+(as.hasDefs?defs+' définitions':'les notions clés'),kind:'flash'},
+    {phase:'learn',title:'Restitution — '+l2,kind:'open'},
     {phase:'practice',title:"Exercices d'application",kind:'qcm'}];
-  if(as.hasDates)phases.push({phase:'practice',title:'Classement chronologique',kind:'order'});
-  if(as.hasDefs||as.hasForm)phases.push({phase:'practice',title:'Associations notion ↔ définition',kind:'match'});
-  phases.push({phase:'consolidate',title:'Révision ciblée des erreurs',kind:'flash'});
-  if(as.hasForm)phases.push({phase:'consolidate',title:'Réentraînement formules',kind:'qcm'});
-  phases.push({phase:'simulate',title:'Contrôle blanc',kind:'exam'});
+  if(as.hasDates)phases.push({phase:'practice',title:'Chronologie des dates clés',kind:'order'});
+  if(as.hasDefs)phases.push({phase:'practice',title:'Associations notion ↔ définition',kind:'match'});
+  phases.push({phase:'consolidate',title:'Révision des points faibles',kind:'flash'});
+  phases.push({phase:'simulate',title:'Contrôle blanc — '+(as.title.trim()||'simulation'),kind:'exam'});
   phases.push({phase:'simulate',title:'Validation finale',kind:'final'});
+  let workdays=0;for(let i=0;i<daysUntil(as.date);i++){if(as.daysAvail[(new Date(Date.now()+i*86400000).getDay()+6)%7])workdays++}
+  const reason=`Construit à partir de ${lessons.length} leçon(s) et ${notions} notions : ${workdays} jour(s) × ${as.dailyMin} min avant le contrôle, note visée ${as.target}/20. Progression du simple au complexe, mémorisation active des définitions, simulation en conditions réelles.`;
   const a={id:uid(),subjectId:s.id,title:as.title.trim()||('Contrôle '+s.name),date:as.date,time:as.time,type:as.type,
-    target:as.target,mastery:as.mastery,mem:as.mem,difficulty:as.difficulty,dailyMin:as.dailyMin,sessionMin:as.sessionMin,
-    daysAvail:[...as.daysAvail],chapterIds:[...as.chapters],hasDefs:as.hasDefs,hasDates:as.hasDates,hasForm:as.hasForm,hasSchemas:as.hasSchemas,imp:{...as.imp},known:as.known,weak:as.weak,pref:as.pref,
+    target:as.target,mastery:'Bon',mem:as.mem,difficulty:as.difficulty,dailyMin:as.dailyMin,sessionMin:Math.min(45,as.dailyMin),
+    daysAvail:[...as.daysAvail],chapterIds:chs.map(c=>c.id),hasDefs:as.hasDefs,hasDates:as.hasDates,hasForm:as.hasForm,hasSchemas:false,imp:{},reason,
     nodes:phases.map((p,i)=>({id:uid(),phase:p.phase,title:p.title,kind:p.kind,status:i===0?'current':'locked',score:0}))};
   db.assessments.push(a);save();go('path',a.id);
-  toast('Parcours généré : '+phases.length+' activités · 5 phases. Bonne chance !');
+  toast("✨ L'IA a généré votre parcours : "+phases.length+' activités.');
 }
 
 /* ================= PARCOURS ================= */
+function aiBanner(a){return`<div class="card static" style="border-left:3px solid var(--accent);padding:12px 14px"><div class="row"><div class="dot" style="background:var(--accent);width:32px;height:32px;font-size:14px">✨</div><div class="grow"><div class="h4">Parcours généré par l'IA</div><div class="p">${a.reason||'Adapté à vos leçons, à votre temps disponible et à votre note visée — progression du simple au complexe.'}</div></div></div></div>`}
 function rPaths(v){
   v.innerHTML=`<h2 class="title">Mes parcours</h2><p class="sub">${db.assessments.length} parcours</p>
   ${db.assessments.map(a=>{const d=daysUntil(a.date),p=pathProgress(a);return`
@@ -642,7 +617,7 @@ function rPath(v){
     <p class="sub">Contrôle ${fmtDate(a.date)} · J-${daysUntil(a.date)} · ${a.type} · objectif ${a.target}/20</p>
     <div class="card static" style="padding:12px 16px"><div class="row"><div class="grow"><div class="p" style="margin:0">Progression ${pathProgress(a)}% · maîtrise ${pathMastery(a)}%</div></div>
       <button class="btn sm ghost" onclick="showParams()">⚙ Paramètres</button></div>
-      <div class="bar"><i style="width:${pathProgress(a)}%"></i></div></div><div style="margin-top:6px">`;
+      <div class="bar"><i style="width:${pathProgress(a)}%"></i></div></div>${aiBanner(a)}<div style="margin-top:6px">`;
   a.nodes.forEach((n,i)=>{
     if(n.phase!==lastPhase){lastPhase=n.phase;const ph=PHASES[n.phase];
       const dn=a.nodes.filter(x=>x.phase===n.phase&&x.status==='done').length;
@@ -868,11 +843,9 @@ function nextQ(){
 }
 function finishActivity(a,node){
   const avg=qScores.length?Math.round(qScores.reduce((x,y)=>x+y,0)/qScores.length*100):80;
-  node.status='done';node.score=avg;
   const i=a.nodes.findIndex(n=>n.id===node.id);
-  if(a.nodes[i+1]&&avg>=65)a.nodes[i+1].status='current';
-  else if(a.nodes[i+1])a.nodes[i+1].status=a.nodes[i+1].status==='locked'?'locked':'current';
-  const passed=avg>=65;
+  if(avg>=65){node.status='done';node.score=avg;if(a.nodes[i+1])a.nodes[i+1].status='current'}
+  else{node.score=avg}
   db.xp+=KINDXP[node.kind];db.dailyDone++;db.minutes+=18+Math.floor(Math.random()*15);
   db.attempts.unshift({label:node.title,score:avg});db.attempts=db.attempts.slice(0,14);
   db.sessions.unshift({t:"Aujourd'hui — "+(15+Math.floor(Math.random()*25))+' min',a:node.title,s:avg});db.sessions=db.sessions.slice(0,8);
@@ -900,7 +873,7 @@ function finishActivity(a,node){
       :'<div class="h3">Parcours validé 🎉</div><div class="p">Toutes les étapes sont maîtrisées.</div>'}</div>
     <button class="btn" onclick="go('path','${a.id}')">Retour au parcours</button>
     <button class="btn ghost" onclick="go('stats')">Voir mes statistiques</button>
-    ${db.errors.filter(e=>e.valid<3).length?`<button class="btn ghost" onclick="go('mistakes')">Revoir mes erreurs (${db.errors.filter(e=>e.valid<3).length})</button>`:''}
+    ${db.errors.filter(e=>e.valid<3).length?`<button class="btn ghost" onclick="go('stats')">Revoir mes erreurs (${db.errors.filter(e=>e.valid<3).length})</button>`:''}
   </div>`;
 }
 
@@ -925,6 +898,7 @@ function rStats(v){
   v.innerHTML=`
     <h2 class="title">Statistiques</h2><p class="sub">Calculées sur vos tentatives réelles</p>
     <div class="seg">${scopes.map(s=>`<button class="${statsScope===s.id?'on':''}" onclick="statsScope='${s.id}';render()">${s.label}</button>`).join('')}</div>
+    ${dashToday()}
     <div class="card static" style="text-align:center">
       <div class="donut" style="background:conic-gradient(var(--success) 0 ${mastered/(total||1)*100}%,var(--warning) ${mastered/(total||1)*100}% ${(mastered+fragile)/(total||1)*100}%,var(--error) ${(mastered+fragile)/(total||1)*100}% 100%)"><span>${est.est}<small>/20 estimé</small></span></div>
       <div class="p" style="margin-top:10px">Intervalle ${est.lo} – ${est.hi} · confiance <b style="color:var(--text)">${est.conf}</b> · ${att} tentative(s)</div>
@@ -953,7 +927,22 @@ function rStats(v){
       ${db.sessions.map(s=>`<div class="row" style="padding:8px 0;border-bottom:1px solid var(--surface2)">
         <div class="grow"><div class="h4" style="font-size:13px">${s.a}</div><div class="p" style="margin:0">${s.t}</div></div>
         <span class="chip ${s.s>=80?'green':s.s>=60?'amber':'red'}">${s.s}%</span></div>`).join('')}</div>
-    <button class="btn" onclick="go('mistakes')">🎯 Retravailler mes erreurs (${db.errors.filter(e=>e.valid<3).length})</button>`;
+    <div class="card static" id="err-sec"><div class="h4" style="margin-bottom:8px">🎯 Les trucs ratés — à retravailler</div>
+      ${db.errors.filter(e=>e.valid<3).sort((a,b)=>b.n-a.n).map(e=>`<div class="row" style="padding:8px 0;border-bottom:1px solid var(--surface2)"><div class="grow"><div class="h4" style="font-size:13px">${e.t}</div><div class="p" style="margin:0">${e.type} · ${e.n} fois · ${e.valid}/3 validations</div></div><button class="btn sm ghost" onclick="reviseError('${e.id}')">Réviser</button></div>`).join('')||'<div class="p">Aucun raté en cours 🎉 Continuez !</div>'}
+    </div>`;
+}
+function dashToday(){
+  const na=db.assessments.slice().sort((a,b)=>a.date.localeCompare(b.date))[0];
+  const d=na?daysUntil(na.date):0;const nn=na?nextNode(na):null;
+  const due=db.subjects.flatMap(s=>s.chapters.flatMap(c=>c.lessons)).filter(l=>l.status==='ready'&&lstat(l.id).due===0).slice(0,3);
+  return`<div class="card static">
+    <div class="h4" style="margin-bottom:8px">Aujourd'hui</div>
+    ${na?`<div class="row" style="margin-bottom:8px"><div class="dot" style="background:${S(na.subjectId)?.color||'#666'};width:34px;height:34px;font-size:13px">${S(na.subjectId)?.name[0]||'?'}</div>
+      <div class="grow"><div class="h4" style="font-size:13px">${na.title}</div><div class="p" style="margin:0">Contrôle J-${d} · ${pathProgress(na)}% du parcours</div></div>
+      ${nn?`<button class="btn sm" onclick="startNextActivity('${na.id}')">▶ Réviser</button>`:''}</div>`:`<div class="p" style="margin-bottom:8px">Aucun contrôle — créez-en un depuis <b>Matières</b>.</div>`}
+    <div class="row"><div class="grow"><div class="p" style="margin:0">Objectif : ${db.dailyDone}/${db.dailyGoal} · série ${db.streak} j</div><div class="bar" style="margin-top:6px"><i style="width:${Math.min(100,db.dailyDone/db.dailyGoal*100)}%;background:var(--success)"></i></div></div></div>
+    ${due.length?`<div class="p" style="margin-top:8px">📅 À réviser aujourd'hui : ${due.map(l=>l.title).join(' · ')}</div>`:''}
+  </div>`;
 }
 function lineChart(data){
   const w=280,h=90,min=8,max=Math.max(18,...data)+1;
@@ -978,7 +967,7 @@ function rMistakes(v){
   const order=['red','amber','green'];
   const list=db.errors.filter(e=>e.valid<3).filter(e=>filt==='all'||e.type===filt).sort((a,b)=>b.n-a.n);
   v.innerHTML=`
-    <button class="back" onclick="go('home')">← Accueil</button>
+    <button class="back" onclick="go('courses')">← Accueil</button>
     <h2 class="title">Mes erreurs</h2><p class="sub">Résolution après 3 validations autonomes · la rechute remet à zéro</p>
     ${types.length>1?`<div class="seg"><button class="${filt==='all'?'on':''}" onclick="window._errFilt='all';render()">Toutes</button>${types.map(t=>`<button class="${filt===t?'on':''}" onclick="window._errFilt='${t}';render()">${t}</button>`).join('')}</div>`:''}
     ${list.map(e=>`
@@ -996,9 +985,9 @@ function rMistakes(v){
 let revErr=null;
 function reviseError(id){revErr=db.errors.find(e=>e.id===id);go('errorRevise')}
 function rErrorRevise(v){
-  const e=revErr;if(!e){go('mistakes');return}
+  const e=revErr;if(!e){go('stats');return}
   v.innerHTML=`
-    <button class="back" onclick="go('mistakes')">← Mes erreurs</button>
+    <button class="back" onclick="go('stats')">← Mes erreurs</button>
     <h2 class="title">Révision ciblée</h2><p class="sub">${e.t} · validation ${e.valid+1}/3</p>
     <span class="chip red">Erreur ${e.type}</span>
     <div class="card static" style="margin-top:10px"><div class="h4">Rappel du cours</div>
@@ -1013,7 +1002,7 @@ function resolveStep(ok){
     if(e.valid>=3){db.errors=db.errors.filter(x=>x.id!==e.id);toast('Erreur résolue ✓ +20 XP')}
     else toast('Validation enregistrée ('+e.valid+'/3) +5 XP');
   }else{e.valid=0;toast('Rechute — compteur remis à zéro')}
-  save();revErr=null;go('mistakes');
+  save();revErr=null;go('stats');
 }
 
 /* ================= COMPTE ================= */
