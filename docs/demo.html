@@ -156,9 +156,9 @@
 
 <div class="stage">
   <h1>Nexora — démo interactive</h1>
-  <p><b>Tout est fonctionnel</b> : matières illimitées, chapitres, leçons analysées par l'IA, contrôles avec tous les paramètres (dates, notes, temps de travail, jours…), 7 types d'exercices, parcours dynamiques, stats par leçon, révision des erreurs. Données sauvegardées localement.</p>
+  <p><b>Tout est fonctionnel</b> : app vide au départ — créez vos matières, collez le texte de vos leçons et l'IA les analyse réellement (définitions, dates, notions, difficulté), puis générez vos contrôles (date, note visée, temps/jour, jours de révision…) : le parcours Duolingo-like est construit depuis VOTRE contenu, avec 7 types d'exercices issus de vos cours, stats détaillées et révision des erreurs. Analyse LLM avancée optionnelle (clé Mistral/OpenAI) dans l'onglet Compte.</p>
   <div class="note"><b>L'application réelle</b> est en React Native dans ce dépôt : <code>npm install</code> puis <code>npx expo start</code>, QR code avec Expo Go.</div>
-  <button onclick="if(confirm('Réinitialiser toutes les données de la démo ?')){localStorage.removeItem('nexora-demo-v3');location.reload()}">↺ Réinitialiser la démo</button>
+  <button onclick="if(confirm('Réinitialiser toutes les données de la démo ?')){localStorage.removeItem('nexora-demo-v4');location.reload()}">↺ Réinitialiser la démo</button>
 </div>
 
 <div class="phone"><div class="app">
@@ -183,59 +183,18 @@ const today=new Date();const dISO=d=>{const x=new Date(d);return new Date(x.getT
 const daysUntil=d=>Math.max(0,Math.ceil((new Date(d+'T12:00:00')-today)/86400000));
 const hash=s=>{let h=0;for(let i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))>>>0;return h};
 function seed(){return{
-  v:3,
-  profile:{name:'Élève',klass:'2nde',goal:16,avatar:'#2563EB'},
-  xp:640,streak:6,dailyGoal:4,dailyDone:2,
-  activityDays:(()=>{const a=[];for(let i=0;i<28;i++)a.push(Math.random()<.6?(Math.random()<.3?2:1):0);a[27]=2;a[26]=1;a[25]=2;return a})(),
-  subjects:[
-    {id:'s1',name:'Histoire',color:'#2563EB',chapters:[
-      {id:'c1',name:"L'URSS de Staline",lessons:[
-        {id:'l1',title:"L'industrialisation forcée",status:'ready',diff:6,parts:{defs:4,dates:3,form:0,schemas:1},
-         notions:['Plans quinquennaux','Gosplan','Stakhanovisme','Industrialisation à marche forcée']},
-        {id:'l2',title:'La collectivisation',status:'ready',diff:5,parts:{defs:3,dates:2,form:0,schemas:0},
-         notions:['Kolkhozes','Sovkhozes','Dékoulakisation','Famines']},
-        {id:'l3',title:'Terreur et propagande',status:'ready',diff:7,parts:{defs:3,dates:4,form:0,schemas:1},
-         notions:['Grande Terreur','Procès de Moscou','Goulag','Réalisme socialiste']}]},
-      {id:'c2',name:'La Seconde Guerre mondiale',lessons:[
-        {id:'l4',title:'Début et défaite de 1940',status:'ready',diff:4,parts:{defs:2,dates:5,form:0,schemas:1},
-         notions:['Blitzkrieg','Armistice','Appel du 18 juin']},
-        {id:'l5',title:'La Résistance',status:'ready',diff:5,parts:{defs:3,dates:2,form:0,schemas:0},
-         notions:['CNR','Maquis','Programme du CNR']}]}]},
-    {id:'s2',name:'Mathématiques',color:'#8B5CF6',chapters:[
-      {id:'c3',name:'Second degré',lessons:[
-        {id:'l6',title:'Forme canonique',status:'ready',diff:6,parts:{defs:2,dates:0,form:5,schemas:1},
-         notions:['Discriminant','Somme et produit des racines','Forme factorisée']},
-        {id:'l7',title:'Équations du second degré',status:'ready',diff:7,parts:{defs:1,dates:0,form:6,schemas:0},
-         notions:['Racines réelles','Signe du trinôme','Résolution graphique']}]}]},
-    {id:'s3',name:'SVT',color:'#10B981',chapters:[
-      {id:'c4',name:'Génétique',lessons:[
-        {id:'l8',title:'ADN et gènes',status:'ready',diff:5,parts:{defs:4,dates:1,form:2,schemas:2},
-         notions:['Double hélice','Codons','Mitose','Génotype / phénotype']}]}]}],
-  assessments:[{id:'a1',subjectId:'s1',title:"Histoire — L'URSS de Staline",date:dISO(new Date(Date.now()+4*86400000)),time:'08:00',type:'Contrôle écrit',target:16,mastery:'Bon',mem:"Retenir l'essentiel",difficulty:2,dailyMin:45,sessionMin:25,daysAvail:[1,1,1,1,1,1,0],chapterIds:['c1'],hasDefs:true,hasDates:true,hasForm:false,hasSchemas:true,imp:{},
-    nodes:[
-      {id:'n1',phase:'understand',title:'Comprendre le régime',kind:'read',status:'done',score:92},
-      {id:'n2',phase:'understand',title:'Questions de compréhension',kind:'qcm',status:'done',score:84},
-      {id:'n3',phase:'learn',title:'Mémoriser dates et notions',kind:'flash',status:'current',score:0},
-      {id:'n4',phase:'learn',title:'Restitution écrite',kind:'open',status:'locked',score:0},
-      {id:'n5',phase:'practice',title:"Exercices d'application",kind:'qcm',status:'locked',score:0},
-      {id:'n6',phase:'practice',title:'Classement chronologique',kind:'order',status:'locked',score:0},
-      {id:'n7',phase:'consolidate',title:'Révision ciblée des erreurs',kind:'flash',status:'locked',score:0},
-      {id:'n8',phase:'simulate',title:'Contrôle blanc',kind:'exam',status:'locked',score:0},
-      {id:'n9',phase:'simulate',title:'Validation finale',kind:'final',status:'locked',score:0}]}],
-  attempts:[{label:"Questions d'application",score:84},{label:'Lecture guidée',score:92},{label:'Cartes — collectivisation',score:78},{label:'QCM mixte',score:71}],
-  gradeHistory:[11.5,12,12.5,13,13.5,14],
-  errors:[
-    {id:'e1',t:'Plans quinquennaux',type:'mémorisation',n:3,valid:0,sid:'s1'},
-    {id:'e2',t:'Gosplan',type:'connaissance',n:2,valid:1,sid:'s1'},
-    {id:'e3',t:'Grande Terreur',type:'mémorisation',n:1,valid:2,sid:'s1'}],
-  sessions:[{t:'Hier — 21 min',a:"Questions d'application",s:84},{t:'Hier — 15 min',a:'Lecture guidée',s:92},{t:'Lun — 24 min',a:'Cartes — collectivisation',s:78},{t:'Lun — 18 min',a:'QCM mixte',s:71}],
-  minutes:126,lstats:{},
+  v:4,
+  profile:{name:'Élève',klass:'—',goal:15,avatar:'#2563EB'},
+  xp:0,streak:0,dailyGoal:4,dailyDone:0,
+  activityDays:Array(28).fill(0),
+  subjects:[],assessments:[],attempts:[],gradeHistory:[],errors:[],sessions:[],minutes:0,lstats:{},
+  llm:{provider:'mistral',key:''},
   notif:{sessions:true,review:true,exam:true,achievements:false},
   prefs:{haptics:true,reminder:true},
-  badges:{streak7:false,mastered10:false,xp1000:false,firstPath:true,zeroErr:false}
+  badges:{streak7:false,mastered10:false,xp1000:false,firstPath:false,zeroErr:false}
 };}
-function load(){try{const d=JSON.parse(localStorage.getItem('nexora-demo-v3'));if(d&&d.v===3)return d}catch(e){}return seed()}
-let db=load();const save=()=>localStorage.setItem('nexora-demo-v3',JSON.stringify(db));save();
+function load(){try{const d=JSON.parse(localStorage.getItem('nexora-demo-v4'));if(d&&d.v===4)return d}catch(e){}return seed()}
+let db=load();const save=()=>localStorage.setItem('nexora-demo-v4',JSON.stringify(db));save();
 
 /* ================= HELPERS ================= */
 const S=id=>db.subjects.find(s=>s.id===id);
@@ -303,18 +262,107 @@ function genericQ(a){
     open:[{type:'open',q:`Résumez la leçon « ${L.title} » en 2-3 phrases.`,keys:L.title.split(/\s+/).filter(w=>w.length>4).slice(0,3).map(w=>w.toLowerCase()).concat(['notion','définition']).slice(0,4),expl:"Une bonne restitution cite les notions clés et une définition.",c:L.title}]
   };
 }
+function buildExerciseSets(title,R){
+  const ddefs=(R.defs||[]).slice(0,8),dates=(R.dates||[]).slice(0,5),notions=(R.notions||[]).slice(0,8),top=(R.top||[]).slice(0,6),sents=R.sents||[];
+  const esc=s=>String(s).replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+  const flash=ddefs.map(d=>({type:'flash',front:'Qu’est-ce que « '+d.t+' » ?',back:d.d}));
+  if(!flash.length)notions.slice(0,3).forEach(n=>{const sn=sents.find(x=>x.toLowerCase().includes(n.toLowerCase()));if(sn)flash.push({type:'flash',front:'Que retenir de « '+n+' » ?',back:sn.slice(0,160)})});
+  const qcm=[];
+  ddefs.forEach((d,i)=>{const ds=ddefs.filter((_,j2)=>j2!==i).map(x=>x.d.slice(0,80));if(ds.length>=2)qcm.push({type:'qcm_single',q:'Quelle définition correspond à « '+d.t+' » ?',opts:[d.d.slice(0,80),ds[0],ds[1]],correct:0,expl:'« '+d.t+' » : '+d.d,c:d.t})});
+  if(!qcm.length&&top.length>=4){const opts=[top[0],top[1],top[2],top[3]].sort(()=>hash(title+top[0])%2-.5);qcm.push({type:'qcm_single',q:'Quel est le mot-clé central de « '+title+' » ?',opts,correct:0,expl:'« '+top[0]+' » est le terme le plus fréquent de votre cours.',c:top[0]})}
+  const cloze=[];
+  notions.forEach(n=>{
+    if(cloze.length>=4)return;
+    const sn=sents.find(x=>x.toLowerCase().includes(n.toLowerCase()));
+    if(sn&&n.length>3){const parts=sn.split(new RegExp('('+esc(n)+')','i'));if(parts.length>=2)cloze.push({type:'cloze',segments:[parts[0].slice(-80),parts.slice(2).join('').slice(0,80)],blanks:[{acc:[n]}],expl:sn.slice(0,150),c:n})}
+  });
+  if(!cloze.length&&ddefs.length){const d=ddefs[0];cloze.push({type:'cloze',segments:['« ',' » : '+d.d.slice(0,60)],blanks:[{acc:[d.t]}],expl:d.t+' : '+d.d,c:d.t})}
+  const evs=dates.map(d=>({y:parseInt(d.y,10),lab:((d.ctx||'Événement '+d.y).replace(new RegExp(String(d.y),'g'),'').replace(/^[,\s;:—-]+/,'').trim().slice(0,58))||('Événement de '+d.y)})).filter((e,i2,arr)=>arr.findIndex(x=>x.lab===e.lab)===i2);
+  const order=evs.length>=3?[{type:'order',q:'Remettez ces événements de votre cours dans l’ordre chronologique.',items:evs.map(e=>e.lab),correct:evs.slice().sort((a,b)=>a.y-b.y).map(e=>e.lab),expl:'Chronologie : '+evs.slice().sort((a,b)=>a.y-b.y).map(e=>e.y).join(' → '),c:'Chronologie'}]:[];
+  const match=ddefs.length>=3?[{type:'match',q:'Associez chaque notion à sa définition (extraite de votre cours).',pairs:ddefs.slice(0,4).map(d=>[d.t,d.d.slice(0,60)]),expl:'Définitions vues dans « '+title+' ».',c:'Définitions'}]:[];
+  const open=[{type:'open',q:'Expliquez avec vos mots l’idée principale de « '+title+' » et citez deux éléments précis du cours.',keys:top.slice(0,4),expl:'Éléments attendus (extraits du cours) : '+top.slice(0,4).join(', '),c:title}];
+  return{flash,qcm,cloze,order,match,open};
+}
+const STOP=new Set(('le la les un une des du de au aux et ou mais donc or ni car que qui quoi dont où a dans par pour sur sous avec sans chez vers en y je tu il elle ils elles on nous vous me te se lui leur mon ton son ma ta sa mes tes ses notre votre nos vos ce cet cette ces celui celle ceux cela est sont était étaient être avoir ont eu plus moins très peu tout tous toute toutes même aussi comme si ne pas non oui alors quand lorsque dès depuis pendant après avant entre fait faire faut peut peuvent doit doivent ainsi cependant toutefois enfin exemple notamment etc autre autres désigne désignent signifie significa instaurée instauré chargé créée créé mises').split(' '));
+function analyzeText(title,text){
+  const clean=(text||'').replace(/\s+/g,' ').trim();
+  const sents=clean.split(/[.!?;]\s+/).map(x=>x.trim()).filter(x=>x.length>12);
+  const raw=clean.toLowerCase().replace(/[^a-zà-ÿ0-9\s’'-]/gi,' ').split(/\s+/).filter(w=>w.length>3&&!STOP.has(w)&&!/\d/.test(w)&&!/(?:é|ée|és|ées)$/.test(w));
+  const freq={};raw.forEach(w=>freq[w]=(freq[w]||0)+1);
+  const top=Object.entries(freq).sort((a,b)=>b[1]-a[1]).map(x=>x[0]);
+  const caps={};
+  sents.forEach(sn=>{[...sn.matchAll(/\b[A-ZÀ-Þ][a-zà-ÿ’'-]+(?:\s(?:de|du|des|la|le|les|aux?|et|d’)?\s?[A-ZÀ-Þ][a-zà-ÿ’'-]+){0,2}\b/g)].forEach(m=>{const mm=m[0];if(m.index===0||mm.length<4||STOP.has(mm.toLowerCase()))return;caps[mm]=(caps[mm]||0)+1})});
+  const seen=new Set();
+  const notions=[...Object.keys(caps).sort((a,b)=>caps[b]-caps[a]),...top.slice(0,8)].filter(n=>{const k=n.toLowerCase();if(seen.has(k))return false;seen.add(k);return true}).slice(0,8);
+  const defs=[];
+  sents.forEach(sn=>{
+    const m=sn.match(/^(?:La |Le |L’|Les |Un |Une |Du )?([A-ZÀ-Þ][\wà-ÿ’'-]*(?:[\s’'-][\wà-ÿ’'-]+){0,3})\s+(?:est|sont|désigne(?:nt)?|signifie|correspond(?:ent)? à|se définit comme)\s+(.{12,160})/);
+    if(m&&!STOP.has(m[1].trim().toLowerCase())&&m[1].trim().length>=3){if(!defs.some(d=>d.t.toLowerCase()===m[1].trim().toLowerCase()))defs.push({t:m[1].trim(),d:m[2].trim()})}
+    else{const c=sn.match(/^([A-ZÀ-Þ][^:]{2,40}):\s*(.{12,160})/);if(c&&!/\d{1,2}:\d{2}/.test(sn)&&!defs.some(d=>d.t.toLowerCase()===c[1].trim().toLowerCase()))defs.push({t:c[1].trim(),d:c[2].trim()})}
+  });
+  const dates=[];
+  sents.forEach(sn=>{(sn.match(/\b(?:1[0-9]{3}|20[0-9]{2})\b/g)||[]).forEach(y=>{if(!dates.some(d=>d.y===y))dates.push({y,ctx:sn.slice(0,90)})})});
+  dates.sort((a,b)=>parseInt(a.y,10)-parseInt(b.y,10));
+  const formsCount=sents.filter(sn=>/[=×÷√]/.test(sn)||/[a-zà-ÿ]\s*=\s*[^=]/.test(sn)).length;
+  const avg=sents.reduce((x,sn)=>x+sn.split(/\s+/).length,0)/Math.max(1,sents.length);
+  const lr=raw.filter(w=>w.length>8).length/Math.max(1,raw.length);
+  const diff=Math.max(1,Math.min(10,Math.round(2.5+lr*10+avg/12)));
+  const keyTop=top.slice(0,8);
+  const best=sents.slice().sort((a,b)=>keyTop.filter(k=>b.toLowerCase().includes(k)).length-keyTop.filter(k=>a.toLowerCase().includes(k)).length)[0];
+  const summary=((sents[0]||title)+(best&&best!==sents[0]?'. '+best:'')).slice(0,220);
+  const R={defs,dates,notions,top,sents};
+  return{notions,defs,dates,formsCount,summary,diff,words:raw.length,...buildExerciseSets(title,R)};
+}
+async function llmAnalyze(title,text){
+  const p=db.llm,base=p.provider==='openai'?'https://api.openai.com/v1':'https://api.mistral.ai/v1',model=p.provider==='openai'?'gpt-4o-mini':'mistral-small-latest';
+  const sys='Tu es un assistant pédagogique. Analyse le cours fourni et réponds UNIQUEMENT avec un JSON valide (sans texte autour) : {"notions":["..."],"definitions":[{"terme":"","definition":""}],"dates":[{"annee":1929,"contexte":""}],"resume":"2 phrases max","difficulte":5,"flashcards":[{"front":"","back":""}],"mots_cles":["..."]}. Maximum 8 notions, 8 définitions, 5 dates, 6 flashcards. N’invente rien qui ne figure pas dans le cours.';
+  const r=await fetch(base+'/chat/completions',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+p.key},body:JSON.stringify({model,temperature:0.2,messages:[{role:'system',content:sys},{role:'user',content:'Titre : '+title+'\nCours :\n'+text.slice(0,6000)}]})});
+  if(!r.ok)throw new Error('HTTP '+r.status);
+  const j=await r.json(),txt=(j.choices&&j.choices[0].message.content)||'';
+  const d=JSON.parse(txt.slice(txt.indexOf('{'),txt.lastIndexOf('}')+1));
+  const local=analyzeText(title,text);
+  const R={defs:(d.definitions||[]).map(x=>({t:String(x.terme||'').trim(),d:String(x.definition||'').trim()})).filter(x=>x.t&&x.d),
+    dates:(d.dates||[]).map(x=>({y:String(x.annee||''),ctx:x.contexte||''})).filter(x=>x.y),
+    notions:(d.notions||[]).map(String).slice(0,8),top:(d.mots_cles||[]).map(String).slice(0,6).length?(d.mots_cles||[]).map(String).slice(0,6):local.top,sents:local.sents};
+  if(!R.defs.length)R.defs=local.defs;
+  if(!R.dates.length)R.dates=local.dates;
+  if(!R.notions.length)R.notions=local.notions;
+  const flash=(d.flashcards||[]).map(f=>({type:'flash',front:String(f.front||''),back:String(f.back||'')})).filter(f=>f.front&&f.back);
+  const sets=buildExerciseSets(title,R);
+  return{...local,notions:R.notions,defs:R.defs,dates:R.dates,summary:d.resume||local.summary,diff:Math.max(1,Math.min(10,Math.round(+d.difficulte||local.diff))),
+    flash:flash.length?flash.slice(0,6).concat(sets.flash).slice(0,8):sets.flash,qcm:sets.qcm,cloze:sets.cloze,order:sets.order,match:sets.match,open:sets.open};
+}
+function anaBanks(a){
+  const s=S(a.subjectId);
+  const chs=s.chapters.filter(c=>a.chapterIds.includes(c.id));
+  const use=chs.length?chs:s.chapters;
+  const out={flash:[],qcm:[],cloze:[],order:[],match:[],open:[],summary:[]};
+  use.forEach(c=>c.lessons.forEach(l=>{
+    const an=l.ana;if(!an)return;
+    (an.flash||[]).forEach(f=>out.flash.push(f));
+    (an.qcm||[]).forEach(q=>out.qcm.push(q));
+    (an.cloze||[]).forEach(q=>out.cloze.push(q));
+    (an.order||[]).forEach(q=>out.order.push(q));
+    (an.match||[]).forEach(q=>out.match.push(q));
+    (an.open||[]).forEach(q=>out.open.push(q));
+    if(an.summary)out.summary.push({t:l.title,s:an.summary});
+  }));
+  return out;
+}
 function questionsFor(node,a){
   const gen=genericQ(a);
-  const isH=a.subjectId==='s1';
+  const an=anaBanks(a);
   const pick=(arr,n)=>arr.slice().sort(()=>hash(a.id+node.id+qiSeed)%2-.5).slice(0,n);
-  if(node.kind==='read')return isH?[{type:'flash',front:"Lecture guidée : « L'URSS de Staline »",back:'Notions clés mises en évidence : plans quinquennaux, kolkhozes, Grande Terreur. Passez aux questions.'}]:gen.read;
-  if(node.kind==='flash')return isH?pick(H.flash,2):gen.flash;
-  if(node.kind==='qcm')return isH?pick(H.qcm,2):gen.qcm;
-  if(node.kind==='order')return isH?[H.order[hash(a.id+node.id)%2]]:gen.order;
-  if(node.kind==='match')return isH?[H.match[0]]:gen.match;
-  if(node.kind==='open')return isH?[H.open[0]]:gen.open;
-  if(node.kind==='exam')return isH?[pick(H.qcm,2)[0],H.cloze[0],H.order[0],H.open[0]]:[gen.qcm[0],gen.cloze[0],gen.order[0],gen.open[0]].filter(Boolean);
-  if(node.kind==='final')return isH?[H.cloze[1],pick(H.qcm,1)[0]]:[gen.qcm[0],gen.flash[0]].filter(Boolean);
+  const has=x=>x&&x.length;
+  if(node.kind==='read')return has(an.summary)?[{type:'flash',front:'Lecture guidée : « '+an.summary[0].t+' »',back:an.summary[0].s}]:gen.read;
+  if(node.kind==='flash')return has(an.flash)?pick(an.flash,2):gen.flash;
+  if(node.kind==='qcm')return has(an.qcm)?pick(an.qcm,2):gen.qcm;
+  if(node.kind==='cloze')return has(an.cloze)?[pick(an.cloze,1)[0]]:gen.cloze;
+  if(node.kind==='order')return has(an.order)?[pick(an.order,1)[0]]:gen.order;
+  if(node.kind==='match')return has(an.match)?[pick(an.match,1)[0]]:gen.match;
+  if(node.kind==='open')return has(an.open)?[pick(an.open,1)[0]]:gen.open;
+  if(node.kind==='exam'){const mix=[an.qcm[0],an.cloze[0],an.order[0],an.open[0]].filter(Boolean);return mix.length>=3?mix:[gen.qcm[0],gen.cloze[0],gen.order[0],gen.open[0]].filter(Boolean)}
+  if(node.kind==='final'){const mix=[an.cloze[0]||an.qcm[0],an.flash[0]||an.open[0]].filter(Boolean);return mix.length?mix:[gen.qcm[0],gen.flash[0]].filter(Boolean)}
   return gen.qcm;
 }
 
@@ -489,10 +537,12 @@ function lessonDetail(lid){
     <div class="row" style="gap:8px;flex-wrap:wrap;margin-bottom:12px">
       <span class="chip green">Transcription ✓</span><span class="chip blue">Difficulté ${l.diff}/10</span>
       ${h%5===0?'<span class="chip violet">Complément extérieur identifié</span>':''}</div>
-    <div class="card static" style="box-shadow:none"><div class="h4">Transcription (extrait)</div>
-      <div class="p">« …${l.title} — notions principales identifiées et structurées automatiquement à partir du document original. »</div></div>
+    ${l.ana?`<div class="card static" style="box-shadow:none"><div class="h4">Résumé généré par l’IA</div><div class="p">${l.ana.summary}</div><div class="p" style="margin-top:6px">Source : votre texte (${l.ana.words} mots) — définitions, dates et notions extraits automatiquement.</div></div>`:`<div class="card static" style="box-shadow:none"><div class="h4">Transcription (extrait)</div>
+      <div class="p">« …${l.title} — notions principales identifiées et structurées automatiquement à partir du document original. »</div></div>`}
     <div class="h4" style="margin:10px 0 6px">Notions extraites (${(l.notions||[]).length})</div>
     ${(l.notions||[]).map(n=>`<div class="chk" style="cursor:default"><div class="box" style="background:var(--success);border-color:var(--success)">✓</div><div class="grow"><div class="h4" style="font-size:13px">${n}</div></div></div>`).join('')}
+    ${l.ana&&l.ana.defs.length?`<div class="h4" style="margin:12px 0 6px">Définitions extraites (${l.ana.defs.length})</div>`+l.ana.defs.map(d=>`<div class="p" style="margin-bottom:6px"><b style="color:var(--text)">${d.t}</b> — ${d.d}</div>`).join(''):''}
+    ${l.ana&&l.ana.dates.length?`<div class="h4" style="margin:12px 0 6px">Dates repérées</div><div class="p">${l.ana.dates.map(d=>d.y).join(' · ')}</div>`:''}
     <div class="h4" style="margin:12px 0 6px">Composition du cours</div>
     <div class="p">📘 ${l.parts?.defs||0} définitions · 📅 ${l.parts?.dates||0} dates · ${l.parts?.form?'🧮 '+l.parts.form+' formules · ':''}${l.parts?.schemas?'📐 '+l.parts.schemas+' schéma(s)':''}</div>
     <div class="h4" style="margin:12px 0 4px">Prérequis</div>
@@ -502,8 +552,28 @@ function lessonDetail(lid){
 function importLesson(cid,sid){
   modal(`<h3>Ajouter une leçon</h3>
     <input class="inp" id="il-title" placeholder="Titre de la leçon (ex : La NEP)">
+    <textarea class="open" id="il-text" placeholder="Recommandé : collez ici le texte de votre cours — l’IA l’analysera réellement (définitions, dates, notions, exercices générés depuis VOTRE contenu)." style="min-height:110px"></textarea>
+    <button class="btn" style="margin-bottom:10px" onclick="doTextImport('${cid}','${sid}')">🧠 Analyser le texte avec l’IA</button>
     <button class="btn ghost" style="margin-bottom:10px" onclick="doImport('${cid}','${sid}','photo')">📷 Photographier / importer des photos</button>
     <button class="btn ghost" onclick="doImport('${cid}','${sid}','pdf')">📄 Importer un PDF</button>`);
+}
+function doTextImport(cid,sid){
+  const title=$('il-title').value.trim()||'Leçon sans titre';
+  const text=$('il-text').value.trim();
+  if(text.length<60)return toast('Collez au moins quelques phrases du cours (60 caractères minimum).');
+  closeModal();
+  const ch=CH(cid);
+  const l={id:uid(),title,status:'analyzing',source:'text',text,diff:5,parts:{defs:0,dates:0,form:0,schemas:0},notions:[]};
+  ch.lessons.push(l);save();render();
+  toast(db.llm.key?'🧠 Analyse IA ('+(db.llm.provider==='openai'?'OpenAI':'Mistral')+') en cours…':'🧠 Analyse IA locale en cours…');
+  const finish=ana=>{
+    l.status='ready';l.ana=ana;l.notions=ana.notions;l.diff=ana.diff;
+    l.parts={defs:ana.defs.length,dates:ana.dates.length,form:ana.formsCount,schemas:0};
+    save();render();
+    toast('✓ Analyse terminée : '+ana.notions.length+' notions · '+ana.defs.length+' définitions · '+ana.dates.length+' dates');
+  };
+  if(db.llm.key){llmAnalyze(title,text).then(finish).catch(()=>{finish(analyzeText(title,text));toast('API indisponible — analyse locale utilisée.')})}
+  else setTimeout(()=>finish(analyzeText(title,text)),1400);
 }
 function doImport(cid,sid,type){
   const title=$('il-title').value.trim()||(type==='photo'?'Pages importées ('+(1+Math.floor(Math.random()*3))+')':'Document PDF');
@@ -683,8 +753,11 @@ function renderQ(q){
       <textarea class="open" id="open-a" placeholder="Rédigez votre réponse…"></textarea><div id="corr"></div>
       <button class="btn" id="val-btn" onclick="gradeOpen()">Corriger ma réponse</button>`;
   }else if(q.type==='cloze'){
+    const segs=q.segments||[q.pre||'',q.post||'',q.post2||''];
+    const nb=(q.blanks||[]).length;
+    const czHtml=segs.map((sg,i)=>sg+(i<nb?' <input id="cz'+i+'" autocomplete="off"> ':'')).join('');
     z.innerHTML=`<span class="chip blue">Texte à trous</span>
-      <div style="margin-top:10px" class="cloze-line">${q.pre} <input id="cz0" autocomplete="off"> ${q.post} <input id="cz1" autocomplete="off"> ${q.post2||''}</div>
+      <div style="margin-top:10px" class="cloze-line">${czHtml}</div>
       <div id="corr"></div><button class="btn" id="val-btn" onclick="gradeCloze()">Valider mes réponses</button>`;
   }else if(q.type==='order'){
     const items=q.items.slice().sort(()=>hash(q.q)%2-.5);
@@ -918,9 +991,8 @@ function rStats(v){
       <div class="donut" style="width:100px;height:100px;background:conic-gradient(var(--primary) 0 ${P.defs/Pt*100}%,var(--accent) ${P.defs/Pt*100}% ${(P.defs+P.dates)/Pt*100}%,var(--warning) ${(P.defs+P.dates)/Pt*100}% 100%)"><span style="font-size:14px">${Pt}<small>éléments</small></span></div>
       <div class="legend" style="margin-top:12px"><span><b style="background:var(--primary)"></b>définitions ${P.defs}</span><span><b style="background:var(--accent)"></b>dates ${P.dates}</span><span><b style="background:var(--warning)"></b>formules ${P.form}</span></div>
     </div>
-    <div class="card static"><div class="h4" style="margin-bottom:10px">Réussite par chapitre</div>
-      <div class="cols">${db.subjects.slice(0,4).map((s,i)=>{const vv=88-i*16;return`<div class="c" style="height:${vv}%"><i style="height:100%;background:${vv<50?'var(--error)':vv<70?'var(--warning)':'var(--primary)'}"></i></div>`}).join('')}</div>
-      <div class="p" style="margin-top:8px">${db.subjects.slice(0,4).map(s=>s.name).join(' · ')}</div></div>
+    <div class="card static"><div class="h4" style="margin-bottom:10px">Maîtrise par matière (parcours réels)</div>
+      ${(()=>{const rows=db.subjects.slice(0,4).map(s2=>{const as=db.assessments.filter(a2=>a2.subjectId===s2.id);const vv=as.length?Math.round(as.reduce((x,a2)=>x+pathMastery(a2),0)/as.length):0;return{s:s2,vv,n:as.length}});return rows.length?`<div class="cols">${rows.map(r=>`<div class="c" style="height:${Math.max(4,r.vv)}%"><i style="height:100%;background:${r.vv<50?'var(--error)':r.vv<70?'var(--warning)':'var(--primary)'}"></i></div>`).join('')}</div><div class="p" style="margin-top:8px">${rows.map(r=>r.s.name+' : '+r.vv+'%'+(r.n?'':' (aucun contrôle)')).join(' · ')}</div>`:'<div class="p">Créez un contrôle pour voir votre maîtrise par matière.</div>'})()}</div>
     <div class="card static"><div class="h4" style="margin-bottom:10px">Détail par leçon — maîtrise, essais, prochaine révision</div>
       <table class="tbl"><tr><th>Leçon</th><th>Maîtrise</th><th>Essais</th><th>À réviser</th></tr>${lessonRows()}</table></div>
     <div class="card static"><div class="h4" style="margin-bottom:10px">Historique des sessions</div>
@@ -945,6 +1017,7 @@ function dashToday(){
   </div>`;
 }
 function lineChart(data){
+  if(!data||!data.length)return'<div class="p">Pas encore de données — terminez une activité pour voir votre évolution.</div>';
   const w=280,h=90,min=8,max=Math.max(18,...data)+1;
   const pts=data.map((d,i)=>`${10+i*(w-20)/Math.max(1,data.length-1)},${h-8-(d-min)/(max-min)*(h-20)}`).join(' ');
   return`<svg viewBox="0 0 ${w} ${h}" style="width:100%">
@@ -1057,6 +1130,14 @@ function rAccount(v){
       <div class="toggle ${db.prefs.haptics?'on':''}" onclick="db.prefs.haptics=!db.prefs.haptics;save();render();toast('Haptique '+(db.prefs.haptics?'activée':'désactivée'))"></div></div></div>
     <div class="card static"><div class="row"><div class="grow"><div class="h3">Rappels quotidiens</div><div class="p">Une notification par jour maximum</div></div>
       <div class="toggle ${db.prefs.reminder?'on':''}" onclick="db.prefs.reminder=!db.prefs.reminder;save();render()"></div></div></div>
+    <div class="section-label">Intelligence artificielle</div>
+    <div class="card static">
+      <div class="h3" style="display:flex;align-items:center;gap:8px">Analyse IA des leçons ${db.llm.key?'<span class="chip green">Clé active</span>':'<span class="chip blue">Moteur local</span>'}</div>
+      <div class="p">${db.llm.key?'Vos cours collés sont analysés par '+(db.llm.provider==='openai'?'GPT (OpenAI)':'Mistral')+'. La clé reste stockée uniquement sur cet appareil.':'Sans clé : moteur d’analyse local intégré — collez le texte de votre cours et l’IA extrait définitions, dates, notions, difficulté, puis génère les exercices depuis VOTRE contenu.'}</div>
+      <input class="inp" style="margin-top:10px" type="password" placeholder="Clé API (optionnelle) pour l’analyse LLM avancée" value="${db.llm.key}" oninput="db.llm.key=this.value.trim();save()">
+      <div class="seg" style="margin-top:10px"><button class="${db.llm.provider==='mistral'?'on':''}" onclick="db.llm.provider='mistral';save();render()">Mistral</button><button class="${db.llm.provider==='openai'?'on':''}" onclick="db.llm.provider='openai';save();render()">OpenAI</button></div>
+      <div class="row" style="gap:8px;margin-top:10px"><button class="btn ghost" style="flex:1" onclick="toast(db.llm.key?'Clé enregistrée sur cet appareil ✓':'Moteur local actif — aucune clé nécessaire')">État</button><button class="btn ghost" style="flex:1" onclick="db.llm.key='';save();render();toast('Clé effacée ✓')">Effacer la clé</button></div>
+    </div>
     <div class="section-label">Données & confidentialité</div>
     <div class="card" onclick="toast('Export RGPD : '+db.subjects.length+' matières, '+db.attempts.length+' tentatives, '+db.errors.length+' erreurs (démo)')"><div class="row"><div class="grow"><div class="h3">Exporter mes données</div><div class="p">Format JSON — droit à la portabilité</div></div></div></div>
     <div class="card" onclick="if(confirm('Supprimer TOUTES vos données ? Action irréversible.'))toast('Suppression RGPD exécutée côté serveur (démo)')"><div class="row"><div class="grow"><div class="h3" style="color:var(--error)">Supprimer mes données</div><div class="p">Effacement complet et définitif</div></div></div></div>
