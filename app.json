@@ -1,0 +1,48 @@
+{
+  "expo": {
+    "name": "Reviza",
+    "slug": "reviza",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "scheme": "reviza",
+    "userInterfaceStyle": "light",
+    "newArchEnabled": true,
+    "backgroundColor": "#F8FAFC",
+    "splash": {
+      "backgroundColor": "#F8FAFC",
+      "resizeMode": "contain"
+    },
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.reviza.app"
+    },
+    "android": {
+      "package": "com.reviza.app",
+      "adaptiveIcon": { "backgroundColor": "#F8FAFC" }
+    },
+    "plugins": [
+      "expo-router",
+      [
+        "expo-font",
+        {
+          "fonts": [
+            "https://fonts.gstatic.com/s/inter/v18/UcC73FwrK3iLTeHuS_nVMrMxCp50SjIa1ZL7.woff2"
+          ]
+        }
+      ],
+      "expo-secure-store",
+      [
+        "expo-image-picker",
+        { "photosPermission": "Reviza accède à vos photos pour importer vos cours." }
+      ],
+      [
+        "expo-notifications",
+        { "color": "#2563EB" }
+      ]
+    ],
+    "experiments": {
+      "tsconfigPaths": true,
+      "typedRoutes": false
+    }
+  }
+}

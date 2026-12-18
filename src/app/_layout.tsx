@@ -1,0 +1,69 @@
+import React, { useEffect } from 'react';
+import { View, ActivityIndicator, StyleSheet } from 'react-native';
+import { Stack, Redirect } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { useFonts, Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold } from '@expo-google-fonts/inter';
+import { colors } from '@/theme';
+import { useSessionListener } from '@/hooks/use-session';
+import { useAuthStore } from '@/store/auth-store';
+
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: { retry: 1, staleTime: 30_000, refetchOnWindowFocus: false },
+  },
+});
+
+export default function RootLayout() {
+  useSessionListener();
+  const userId = useAuthStore((s) => s.userId);
+  const loading = useAuthStore((s) => s.loading);
+
+  const [fontsLoaded] = useFonts({
+    Inter_400Regular,
+    Inter_500Medium,
+    Inter_600SemiBold,
+    Inter_700Bold,
+  });
+
+  if (!fontsLoaded || loading) {
+    return (
+      <View style={styles.splash}>
+        <ActivityIndicator color={colors.primary} />
+      </View>
+    );
+  }
+
+  return (
+    <GestureHandlerRootView style={styles.flex}>
+      <SafeAreaProvider>
+        <QueryClientProvider client={queryClient}>
+          <StatusBar style="dark" />
+          <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background } }}>
+            <Stack.Protected guard={!userId}>
+              <Stack.Screen name="(auth)" />
+            </Stack.Protected>
+            <Stack.Protected guard={!!userId}>
+              <Stack.Screen name="(tabs)" />
+              <Stack.Screen name="subject/[id]" />
+              <Stack.Screen name="lesson/[id]" />
+              <Stack.Screen name="assessment/new" />
+              <Stack.Screen name="path/[id]" />
+              <Stack.Screen name="activity/[id]" />
+              <Stack.Screen name="mistakes" />
+              <Stack.Screen name="subscription" />
+            </Stack.Protected>
+          </Stack>
+          {userId === null && !loading ? <Redirect href="/(auth)/login" /> : null}
+        </QueryClientProvider>
+      </SafeAreaProvider>
+    </GestureHandlerRootView>
+  );
+}
+
+const styles = StyleSheet.create({
+  flex: { flex: 1 },
+  splash: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.background },
+});

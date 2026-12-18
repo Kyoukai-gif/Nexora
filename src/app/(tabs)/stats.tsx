@@ -1,0 +1,214 @@
+import React, { useMemo } from 'react';
+import { View, Text, StyleSheet, ScrollView, Dimensions } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import Svg, { Circle, G, Line, Polyline, Rect, Text as SvgText } from 'react-native-svg';
+import { useAuthStore } from '@/store/auth-store';
+import { useProfile } from '@/hooks/use-queries';
+import * as statsService from '@/services/stats';
+import { useQuery } from '@tanstack/react-query';
+import { estimateGrade, type MasteryDatum } from '@/domain/grade-estimation';
+import { colors, typography, radius, space } from '@/theme';
+import { Card, Badge, SkeletonList, EmptyState, ProgressBar } from '@/components/ui';
+
+const CHART_W = Dimensions.get('window').width - 64;
+
+export default function StatsScreen() {
+  const userId = useAuthStore((s) => s.userId);
+  const { data: profile } = useProfile(userId);
+
+  const analytics = useQuery({
+    queryKey: ['analytics', userId],
+    queryFn: () => statsService.listMastery(userId!),
+    enabled: !!userId,
+  });
+
+  const mastery = analytics.data ?? [];
+  const data: MasteryDatum[] = mastery.map((m) => ({
+    conceptId: m.conceptId,
+    weight: 1,
+    masteryScore: m.state.score,
+    attempts: m.state.attempts,
+    lastReviewedAt: m.state.lastReviewedAt,
+    errorCount: m.errorCount,
+  }));
+  const grade = useMemo(() => estimateGrade(data), [mastery]);
+
+  const buckets = useMemo(() => {
+    const b = { mastered: 0, acquired: 0, fragile: 0, unknown: 0 };
+    for (const m of mastery) {
+      if (m.state.level === 'mastered') b.mastered++;
+      else if (m.state.level === 'acquired' || m.state.level === 'in_progress') b.acquired++;
+      else if (m.state.level === 'fragile' || m.state.level === 'discovered') b.fragile++;
+      else b.unknown++;
+    }
+    return b;
+  }, [mastery]);
+
+  if (analytics.isLoading) {
+    return (
+      <SafeAreaView style={styles.safe} edges={['top']}>
+        <View style={styles.header}><Text style={styles.title}>Statistiques</Text></View>
+        <View style={styles.body}><SkeletonList rows={4} /></View>
+      </SafeAreaView>
+    );
+  }
+
+  if (mastery.length === 0) {
+    return (
+      <SafeAreaView style={styles.safe} edges={['top']}>
+        <View style={styles.header}><Text style={styles.title}>Statistiques</Text></View>
+        <View style={styles.body}>
+          <EmptyState
+            title="Pas encore de données"
+            description="Vos statistiques se construisent à partir de vos réponses réelles aux exercices."
+          />
+        </View>
+      </SafeAreaView>
+    );
+  }
+
+  return (
+    <SafeAreaView style={styles.safe} edges={['top']}>
+      <ScrollView contentContainerStyle={styles.container}>
+        <Text style={styles.title}>Statistiques</Text>
+
+        <Card style={styles.card}>
+          <View style={styles.rowBetween}>
+            <Text style={styles.cardTitle}>Niveau estimé</Text>
+            <Badge
+              label={
+                grade.confidence === 'high' ? 'Confiance élevée' : grade.confidence === 'medium' ? 'Confiance moyenne' : 'Confiance faible'
+              }
+              tone={grade.confidence === 'high' ? 'success' : grade.confidence === 'medium' ? 'warning' : 'neutral'}
+            />
+          </View>
+          <Text style={styles.gradeValue}>{grade.estimate.toFixed(1)} / 20</Text>
+          <Text style={styles.cardText}>
+            Intervalle : {grade.intervalLow.toFixed(1)} – {grade.intervalHigh.toFixed(1)}
+          </Text>
+          <Text style={styles.disclaimer}>
+            Estimation indicative basée sur vos tentatives réelles. Elle ne garantit pas le résultat de l'évaluation.
+          </Text>
+        </Card>
+
+        <Card style={styles.card}>
+          <Text style={styles.cardTitle}>Répartition des acquis</Text>
+          <DonutChart counts={[buckets.mastered, buckets.acquired, buckets.fragile, buckets.unknown]} />
+          <View style={styles.legend}>
+            <LegendItem color={colors.success} label={`Maîtrisées (${buckets.mastered})`} />
+            <LegendItem color={colors.primary} label={`En cours (${buckets.acquired})`} />
+            <LegendItem color={colors.warning} label={`Fragiles (${buckets.fragile})`} />
+            <LegendItem color={colors.surfaceSecondary} label={`Non commencées (${buckets.unknown})`} />
+          </View>
+        </Card>
+
+        <Card style={styles.card}>
+          <Text style={styles.cardTitle}>Maîtrise par notion</Text>
+          <BarChart scores={mastery.slice(0, 8).map((m) => ({ score: m.state.score, level: m.state.level }))} />
+        </Card>
+
+        {profile ? (
+          <Card style={styles.card}>
+            <Text style={styles.cardTitle}>Progression du compte</Text>
+            <View style={{ gap: space.md }}>
+              <ProgressBar progress={Math.min(1, profile.totalXp / 1000)} color={colors.accent} />
+              <Text style={styles.cardText}>{profile.totalXp} XP · série de {profile.streakDays} jour(s)</Text>
+            </View>
+          </Card>
+        ) : null}
+      </ScrollView>
+    </SafeAreaView>
+  );
+}
+
+function LegendItem({ color, label }: { color: string; label: string }) {
+  return (
+    <View style={styles.legendItem}>
+      <View style={[styles.legendDot, { backgroundColor: color }]} />
+      <Text style={styles.legendText}>{label}</Text>
+    </View>
+  );
+}
+
+function DonutChart({ counts }: { counts: number[] }) {
+  const total = counts.reduce((a, b) => a + b, 0) || 1;
+  const cx = 60;
+  const cy = 60;
+  const r = 44;
+  const strokeW = 16;
+  const segmentColors = [colors.success, colors.primary, colors.warning, colors.border];
+  let accumulated = 0;
+  const circumference = 2 * Math.PI * r;
+
+  return (
+    <View style={styles.donutWrap}>
+      <Svg width={120} height={120}>
+        {counts.map((c, i) => {
+          const fraction = c / total;
+          const dash = fraction * circumference;
+          const offset = -accumulated * circumference;
+          accumulated += fraction;
+          return (
+            <Circle
+              key={i}
+              cx={cx}
+              cy={cy}
+              r={r}
+              stroke={segmentColors[i] ?? colors.border}
+              strokeWidth={strokeW}
+              fill="none"
+              strokeDasharray={`${dash} ${circumference - dash}`}
+              strokeDashoffset={offset + circumference / 4}
+            />
+          );
+        })}
+      </Svg>
+      <View style={styles.donutCenter}>
+        <Text style={styles.donutTotal}>{total}</Text>
+        <Text style={styles.donutLabel}>notions</Text>
+      </View>
+    </View>
+  );
+}
+
+function BarChart({ scores }: { scores: Array<{ score: number; level: string }> }) {
+  const barW = 24;
+  const gap = 12;
+  const height = 100;
+  return (
+    <View style={styles.barChart}>
+      <Svg width={Math.min(CHART_W, scores.length * (barW + gap))} height={height + 20}>
+        {scores.map((s, i) => {
+          const h = (s.score / 100) * height;
+          const color = s.level === 'mastered' ? colors.success : s.level === 'acquired' || s.level === 'in_progress' ? colors.primary : s.level === 'fragile' ? colors.warning : colors.border;
+          return (
+            <Rect key={i} x={i * (barW + gap)} y={height - h} width={barW} height={Math.max(2, h)} rx={4} fill={color} />
+          );
+        })}
+      </Svg>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  safe: { flex: 1, backgroundColor: colors.background },
+  header: { paddingHorizontal: space.xl, paddingTop: space.xl },
+  container: { padding: space.xl, gap: space.lg },
+  title: { ...typography.h1, color: colors.textPrimary, marginBottom: space.md },
+  body: { padding: space.xl },
+  card: { gap: space.md },
+  rowBetween: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  cardTitle: { ...typography.h3, color: colors.textPrimary },
+  cardText: { ...typography.small, color: colors.textSecondary },
+  gradeValue: { ...typography.display, color: colors.primary },
+  disclaimer: { ...typography.caption, color: colors.textTertiary, fontStyle: 'italic' },
+  donutWrap: { alignItems: 'center', justifyContent: 'center', marginVertical: space.md },
+  donutCenter: { position: 'absolute', alignItems: 'center' },
+  donutTotal: { ...typography.h2, color: colors.textPrimary },
+  donutLabel: { ...typography.caption, color: colors.textSecondary },
+  legend: { gap: space.sm },
+  legendItem: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  legendDot: { width: 10, height: 10, borderRadius: 5 },
+  legendText: { ...typography.small, color: colors.textSecondary },
+  barChart: { alignItems: 'flex-start' },
+});
