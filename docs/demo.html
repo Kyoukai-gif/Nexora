@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Nexora — Démo interactive</title>
+<title>Nexora — Démo interactive complète</title>
 <style>
   :root{
     --primary:#2563EB; --primary-hover:#1D4ED8; --midnight:#111827;
@@ -12,19 +12,18 @@
     --error:#EF4444; --accent:#8B5CF6;
   }
   *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-  body{font-family:'Inter',-apple-system,'Segoe UI',Roboto,sans-serif;background:#0B1220;color:var(--text);min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px}
-  .stage{text-align:center;margin-right:40px;color:#94A3B8;max-width:300px}
+  body{font-family:'Inter',-apple-system,'Segoe UI',Roboto,sans-serif;background:#0B1220;color:var(--text);min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;gap:40px}
+  .stage{color:#94A3B8;max-width:320px}
   .stage h1{color:#fff;font-size:24px;font-weight:700;margin-bottom:8px}
   .stage p{font-size:13px;line-height:1.6}
   .stage .note{margin-top:16px;font-size:11px;background:#111C33;border:1px solid #1E2A44;border-radius:12px;padding:12px;text-align:left}
-  .phone{width:340px;background:#000;border-radius:44px;padding:12px;box-shadow:0 30px 80px rgba(0,0,0,.6)}
-  .app{background:var(--bg);border-radius:34px;height:700px;overflow:hidden;display:flex;flex-direction:column;position:relative}
-  .statusbar{height:36px;display:flex;align-items:center;justify-content:space-between;padding:0 22px;font-size:12px;font-weight:600;background:var(--bg);flex-shrink:0}
-  .screens{flex:1;position:relative;overflow:hidden}
-  .screen{position:absolute;inset:0;overflow-y:auto;padding:16px 16px 96px;display:none;animation:fade .22s ease}
-  .screen.on{display:block}
-  @keyframes fade{from{opacity:0;transform:translateX(12px)}to{opacity:1;transform:none}}
-  .tabbar{position:absolute;bottom:0;left:0;right:0;background:var(--surface);border-top:1px solid var(--border);display:flex;padding:10px 8px 22px;z-index:10}
+  .stage button{margin-top:14px;background:#1E2A44;color:#CBD5E1;border:1px solid #334155;border-radius:10px;padding:8px 14px;font-family:inherit;font-size:12px;cursor:pointer}
+  .phone{width:350px;background:#000;border-radius:44px;padding:12px;box-shadow:0 30px 80px rgba(0,0,0,.6);flex-shrink:0}
+  .app{background:var(--bg);border-radius:34px;height:720px;overflow:hidden;display:flex;flex-direction:column;position:relative}
+  .statusbar{height:34px;display:flex;align-items:center;justify-content:space-between;padding:0 22px;font-size:12px;font-weight:600;background:var(--bg);flex-shrink:0}
+  #view{flex:1;overflow-y:auto;padding:16px 16px 100px;scrollbar-width:none}
+  #view::-webkit-scrollbar{display:none}
+  .tabbar{position:absolute;bottom:0;left:0;right:0;background:var(--surface);border-top:1px solid var(--border);display:flex;padding:10px 8px 20px;z-index:10}
   .tab{flex:1;background:none;border:none;font-family:inherit;font-size:10px;color:var(--text2);cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px;padding:4px 0}
   .tab svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
   .tab.active{color:var(--primary);font-weight:600}
@@ -32,451 +31,720 @@
   .sub{font-size:13px;color:var(--text2);margin-bottom:16px}
   .card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:16px;margin-bottom:12px;box-shadow:0 1px 3px rgba(15,23,42,.04);cursor:pointer;transition:transform .12s,border-color .12s}
   .card:active{transform:scale(.985)}
-  .card.static{cursor:default}
+  .card.static{cursor:default}.card.static:active{transform:none}
   .row{display:flex;align-items:center;gap:12px}
-  .row .grow{flex:1;min-width:0}
+  .grow{flex:1;min-width:0}
   .dot{width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:15px;flex-shrink:0}
-  .h3{font-size:15px;font-weight:600}
-  .p{font-size:12.5px;color:var(--text2);margin-top:2px}
+  .h3{font-size:15px;font-weight:600}.h4{font-size:13.5px;font-weight:600}
+  .p{font-size:12.5px;color:var(--text2);margin-top:2px;line-height:1.45}
   .bar{height:6px;border-radius:999px;background:var(--surface2);overflow:hidden;margin-top:10px}
   .bar i{display:block;height:100%;border-radius:999px;background:var(--primary);transition:width .5s ease}
   .chip{display:inline-flex;align-items:center;font-size:11px;font-weight:600;padding:4px 10px;border-radius:999px;white-space:nowrap}
-  .chip.blue{background:#EFF6FF;color:var(--primary)} .chip.green{background:#ECFDF5;color:var(--success)}
-  .chip.amber{background:#FFFBEB;color:var(--warning)} .chip.violet{background:#F5F3FF;color:var(--accent)}
-  .chip.red{background:#FEF2F2;color:var(--error)} .chip.gray{background:var(--surface2);color:var(--text2)}
+  .chip.blue{background:#EFF6FF;color:var(--primary)}.chip.green{background:#ECFDF5;color:var(--success)}
+  .chip.amber{background:#FFFBEB;color:var(--warning)}.chip.violet{background:#F5F3FF;color:var(--accent)}
+  .chip.red{background:#FEF2F2;color:var(--error)}.chip.gray{background:var(--surface2);color:var(--text2)}
   .btn{width:100%;height:48px;border-radius:14px;background:var(--primary);color:#fff;font-family:inherit;font-size:15px;font-weight:600;border:none;cursor:pointer;margin-top:6px;transition:background .15s}
   .btn:active{background:var(--primary-hover)}
   .btn.ghost{background:var(--surface);color:var(--text);border:1px solid var(--border)}
+  .btn.sm{width:auto;height:36px;font-size:13px;padding:0 14px;border-radius:11px;margin:0}
   .btn:disabled{opacity:.5;cursor:default}
   .section-label{font-size:12px;font-weight:600;color:var(--text2);text-transform:uppercase;letter-spacing:.06em;margin:16px 2px 8px}
   .back{background:none;border:none;font-family:inherit;color:var(--primary);font-size:14px;font-weight:600;cursor:pointer;padding:0;margin-bottom:10px;display:inline-flex;align-items:center;gap:4px}
-
-  /* Auth */
-  #scr-auth{padding-top:60px;text-align:center}
+  .field{background:var(--surface);border:1px solid var(--border);border-radius:14px;height:50px;display:flex;align-items:center;padding:0 16px;margin-bottom:10px;color:var(--text2);font-size:14px}
   .logo-mark{width:64px;height:64px;border-radius:20px;background:var(--primary);color:#fff;font-size:28px;font-weight:700;display:flex;align-items:center;justify-content:center;margin:0 auto 20px}
-  .field{background:var(--surface);border:1px solid var(--border);border-radius:14px;height:50px;display:flex;align-items:center;padding:0 16px;margin-bottom:10px;color:var(--text2);font-size:14px;text-align:left}
-
-  /* Timeline */
-  .node{display:flex;gap:12px;align-items:flex-start;margin-bottom:0}
+  .node{display:flex;gap:12px;align-items:flex-start}
   .node-dot{width:34px;height:34px;border-radius:11px;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;flex-shrink:0;color:#fff}
-  .node-body{padding-bottom:18px;flex:1;cursor:pointer}
-  .node-line{width:2px;height:22px;background:var(--border);margin:-8px 0 0 16px}
+  .node-body{padding-bottom:16px;flex:1;cursor:pointer}
+  .node-line{width:2px;height:20px;background:var(--border);margin:-8px 0 0 16px}
   .node.locked{opacity:.55}
-
-  /* Exercise */
   .opt{background:var(--surface);border:1.5px solid var(--border);border-radius:14px;padding:14px 16px;margin-bottom:10px;cursor:pointer;font-size:14px;display:flex;gap:10px;align-items:center;transition:border-color .12s}
   .opt.sel{border-color:var(--primary);background:#EFF6FF}
   .opt.ok{border-color:var(--success);background:#ECFDF5}
   .opt.ko{border-color:var(--error);background:#FEF2F2}
   .opt .key{width:26px;height:26px;border-radius:8px;background:var(--surface2);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:var(--text2);flex-shrink:0}
-  .opt.sel .key{background:var(--primary);color:#fff}
-  .opt.ok .key{background:var(--success);color:#fff}
-  .opt.ko .key{background:var(--error);color:#fff}
-  .correction{background:var(--surface);border:1px solid var(--border);border-left:3px solid var(--warning);border-radius:14px;padding:14px;margin:10px 0;font-size:13px;color:var(--text2)}
+  .opt.sel .key,.opt.ok .key{background:var(--primary);color:#fff}
+  .opt.ok .key{background:var(--success)}.opt.ko .key{background:var(--error)}
+  .correction{background:var(--surface);border:1px solid var(--border);border-left:3px solid var(--warning);border-radius:14px;padding:14px;margin:10px 0;font-size:13px;color:var(--text2);line-height:1.5}
   .correction b{color:var(--text)}
-  .flash{background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:36px 20px;text-align:center;font-size:17px;font-weight:600;cursor:pointer;margin-bottom:12px;min-height:150px;display:flex;align-items:center;justify-content:center}
-  .flash small{display:block;font-weight:400;color:var(--text2);font-size:12px;margin-top:10px}
-
-  /* Stats */
-  .donut{width:120px;height:120px;border-radius:50%;margin:0 auto;position:relative;background:conic-gradient(var(--success) 0 58%,var(--warning) 58% 83%,var(--error) 83% 100%)}
+  .flash{background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:32px 20px;text-align:center;font-size:16px;font-weight:600;cursor:pointer;margin-bottom:12px;min-height:140px;display:flex;flex-direction:column;align-items:center;justify-content:center}
+  .flash small{font-weight:400;color:var(--text2);font-size:12px;margin-top:10px;line-height:1.5}
+  textarea.open{width:100%;min-height:110px;background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:14px;font-family:inherit;font-size:14px;resize:none;outline:none;margin-bottom:10px}
+  textarea.open:focus{border-color:var(--primary)}
+  .donut{width:120px;height:120px;border-radius:50%;margin:0 auto;position:relative}
   .donut::after{content:'';position:absolute;inset:14px;background:var(--surface);border-radius:50%}
   .donut span{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:1;font-weight:700;font-size:22px}
   .donut span small{font-size:10px;color:var(--text2);font-weight:500}
   .cols{display:flex;gap:8px;align-items:flex-end;height:90px;padding:0 6px}
   .cols .c{flex:1;background:var(--surface2);border-radius:8px 8px 3px 3px;position:relative}
   .cols .c i{position:absolute;bottom:0;left:0;right:0;border-radius:8px 8px 3px 3px;background:var(--primary)}
-  .legend{display:flex;gap:14px;justify-content:center;font-size:11px;color:var(--text2);margin-top:10px}
+  .legend{display:flex;gap:14px;justify-content:center;font-size:11px;color:var(--text2);margin-top:10px;flex-wrap:wrap}
   .legend b{display:inline-block;width:8px;height:8px;border-radius:3px;margin-right:4px}
-
-  /* Toast */
-  .toast{position:absolute;left:20px;right:20px;bottom:110px;background:var(--midnight);color:#fff;font-size:13px;font-weight:500;border-radius:14px;padding:12px 16px;opacity:0;transform:translateY(10px);transition:.25s;z-index:20;pointer-events:none}
+  .heat{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}
+  .heat i{aspect-ratio:1;border-radius:6px;background:var(--surface2)}
+  .heat i.on{background:var(--primary)}.heat i.hi{background:var(--primary-hover)}
+  .toast{position:absolute;left:20px;right:20px;bottom:110px;background:var(--midnight);color:#fff;font-size:13px;font-weight:500;border-radius:14px;padding:12px 16px;opacity:0;transform:translateY(10px);transition:.25s;z-index:30;pointer-events:none;line-height:1.4}
   .toast.show{opacity:1;transform:none}
-  .stat-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:12px}
+  .stat-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:12px}
   .stat-box{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:12px 8px;text-align:center}
   .stat-box b{font-size:20px;font-variant-numeric:tabular-nums;display:block}
   .stat-box span{font-size:10px;color:var(--text2)}
+  table.tbl{width:100%;border-collapse:collapse;font-size:12px}
+  table.tbl th{text-align:left;color:var(--text2);font-weight:500;font-size:10.5px;padding:6px 4px;border-bottom:1px solid var(--border)}
+  table.tbl td{padding:8px 4px;border-bottom:1px solid var(--surface2)}
+  .modal-bg{position:absolute;inset:0;background:rgba(15,23,42,.45);z-index:40;display:flex;align-items:flex-end;animation:fade .2s}
+  .modal{background:var(--surface);border-radius:22px 22px 0 0;width:100%;padding:20px;animation:up .25s ease}
+  @keyframes up{from{transform:translateY(40px);opacity:.6}to{transform:none;opacity:1}}
+  @keyframes fade{from{opacity:0}to{opacity:1}}
+  .modal h3{font-size:17px;font-weight:700;margin-bottom:14px}
+  .inp{width:100%;height:48px;border:1px solid var(--border);border-radius:13px;padding:0 14px;font-family:inherit;font-size:14px;outline:none;margin-bottom:10px;background:var(--bg)}
+  .inp:focus{border-color:var(--primary)}
+  .swatches{display:flex;gap:10px;margin:6px 0 14px;flex-wrap:wrap}
+  .sw{width:36px;height:36px;border-radius:12px;cursor:pointer;border:3px solid transparent}
+  .sw.sel{border-color:var(--midnight)}
+  .chk{display:flex;align-items:center;gap:10px;padding:12px 14px;border:1px solid var(--border);border-radius:13px;margin-bottom:8px;cursor:pointer;background:var(--bg)}
+  .chk.sel{border-color:var(--primary);background:#EFF6FF}
+  .chk .box{width:20px;height:20px;border-radius:6px;border:1.5px solid var(--border);flex-shrink:0;display:flex;align-items:center;justify-content:center;color:#fff;font-size:12px}
+  .chk.sel .box{background:var(--primary);border-color:var(--primary)}
+  .seg{display:flex;background:var(--surface2);border-radius:12px;padding:4px;margin-bottom:12px}
+  .seg button{flex:1;border:none;background:none;font-family:inherit;font-size:12px;font-weight:600;color:var(--text2);padding:8px;border-radius:9px;cursor:pointer}
+  .seg button.on{background:var(--surface);color:var(--text);box-shadow:0 1px 3px rgba(15,23,42,.08)}
+  .toggle{width:44px;height:26px;border-radius:999px;background:var(--surface2);position:relative;cursor:pointer;transition:.2s;flex-shrink:0}
+  .toggle::after{content:'';position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.2);transition:.2s}
+  .toggle.on{background:var(--success)}
+  .toggle.on::after{left:21px}
   .xp{display:flex;align-items:center;gap:12px}
   .xp-ico{width:44px;height:44px;border-radius:14px;background:linear-gradient(135deg,#8B5CF6,#6D28D9);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700}
-  @media(max-width:820px){.stage{display:none}}
+  .badge-g{display:flex;gap:10px;flex-wrap:wrap}
+  .badge-i{width:56px;height:56px;border-radius:16px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:20px;background:var(--surface2)}
+  .badge-i.locked{opacity:.35;filter:grayscale(1)}
+  .badge-i small{font-size:7.5px;font-weight:600;margin-top:2px;color:var(--text2)}
+  .steps{display:flex;gap:6px;margin-bottom:14px}
+  .steps i{flex:1;height:4px;border-radius:2px;background:var(--surface2)}
+  .steps i.on{background:var(--primary)}
+  .empty{text-align:center;padding:30px 10px;color:var(--text2);font-size:13px}
+  .empty b{display:block;font-size:15px;color:var(--text);margin-bottom:4px}
+  @media(max-width:860px){.stage{display:none}}
 </style>
 </head>
 <body>
 
 <div class="stage">
   <h1>Nexora — démo interactive</h1>
-  <p>Prototype cliquable de l'application. Explorez les onglets, ouvrez un parcours, répondez aux exercices : la correction et le déblocage fonctionnent.</p>
-  <div class="note"><b>L'application réelle</b> est en React Native dans ce dépôt : <code>npm install</code> puis <code>npx expo start</code>, et scannez le QR code avec Expo Go sur votre téléphone.</div>
+  <p><b>Tout est cliquable</b> : créez des matières, des chapitres, importez des leçons, créez des contrôles, avancez dans les parcours, répondez aux exercices — vos données sont sauvegardées localement.</p>
+  <div class="note"><b>L'application réelle</b> est en React Native dans ce dépôt : <code>npm install</code> puis <code>npx expo start</code>, QR code avec Expo Go.</div>
+  <button onclick="if(confirm('Réinitialiser toutes les données de la démo ?')){localStorage.removeItem('nexora-demo');location.reload()}">↺ Réinitialiser la démo</button>
 </div>
 
 <div class="phone"><div class="app">
   <div class="statusbar"><span>9:41</span><span>●●● ⌁ ▮</span></div>
-  <div class="screens">
-
-    <!-- AUTH -->
-    <div class="screen" id="scr-auth">
-      <div class="logo-mark">N</div>
-      <h2 class="title">Nexora</h2>
-      <p class="sub" style="margin-bottom:28px">Révisez mieux. Mémorisez durablement.</p>
-      <div class="field">elève@example.fr</div>
-      <div class="field">••••••••••</div>
-      <button class="btn" onclick="go('home');toast('Bienvenue ! Séance du jour prête.')">Se connecter</button>
-      <button class="btn ghost" onclick="toast('Création de compte — avec consentement parental si mineur')">Créer un compte</button>
-    </div>
-
-    <!-- HOME -->
-    <div class="screen" id="scr-home">
-      <h2 class="title">Bonjour 👋</h2>
-      <p class="sub">Voici où vous en êtes.</p>
-      <div class="card" onclick="go('path')">
-        <div class="row">
-          <div class="dot" style="background:var(--primary)">H</div>
-          <div class="grow"><div class="h3">Histoire — L'URSS de Staline</div><div class="p">Contrôle vendredi · 4 jours restants</div></div>
-          <span class="chip amber" id="home-j">J-4</span>
-        </div>
-        <div class="bar"><i id="home-prog" style="width:46%"></i></div>
-        <div class="p" id="home-prog-l" style="margin-top:8px">46% de maîtrise · 3 notions acquises</div>
-      </div>
-      <div class="card" onclick="go('activity')">
-        <div class="row">
-          <div class="dot" style="background:var(--accent)">▶</div>
-          <div class="grow"><div class="h3">Prochaine activité</div><div class="p">Mémoriser les dates — cartes de mémorisation</div></div>
-          <span class="chip blue">Dispo</span>
-        </div>
-      </div>
-      <div class="card static">
-        <div class="row">
-          <div class="dot" style="background:var(--success)">🎯</div>
-          <div class="grow"><div class="h3">Objectif du jour</div><div class="p">2 activités sur 4 · série de 6 jours</div></div>
-        </div>
-        <div class="bar"><i style="width:50%;background:var(--success)"></i></div>
-      </div>
-      <div class="card" onclick="go('mistakes')">
-        <div class="row">
-          <div class="dot" style="background:var(--error)">!</div>
-          <div class="grow"><div class="h3">Mes erreurs</div><div class="p">5 erreurs en cours dont 2 récurrentes</div></div>
-          <span class="chip red">Priorité</span>
-        </div>
-      </div>
-    </div>
-
-    <!-- COURSES -->
-    <div class="screen" id="scr-courses">
-      <h2 class="title">Mes cours</h2>
-      <p class="sub">3 matières · 12 chapitres</p>
-      <div class="card" onclick="go('subject')">
-        <div class="row"><div class="dot" style="background:var(--primary)">H</div>
-          <div class="grow"><div class="h3">Histoire</div><div class="p">4 chapitres · 9 leçons</div></div><span class="chip green">IA ✓</span></div>
-      </div>
-      <div class="card" onclick="toast('Matière Mathématiques — 3 chapitres')">
-        <div class="row"><div class="dot" style="background:var(--accent)">M</div>
-          <div class="grow"><div class="h3">Mathématiques</div><div class="p">3 chapitres · 6 leçons</div></div><span class="chip green">IA ✓</span></div>
-      </div>
-      <div class="card" onclick="toast('Matière SVT — analyse en cours…')">
-        <div class="row"><div class="dot" style="background:var(--success)">S</div>
-          <div class="grow"><div class="h3">SVT</div><div class="p">2 leçons importées</div></div><span class="chip amber">Analyse…</span></div>
-      </div>
-      <button class="btn ghost" onclick="toast('Nouvelle matière — nom + couleur')">+ Nouvelle matière</button>
-    </div>
-
-    <!-- SUBJECT -->
-    <div class="screen" id="scr-subject">
-      <button class="back" onclick="go('courses')">← Mes cours</button>
-      <h2 class="title">Histoire</h2>
-      <p class="sub">4 chapitres · analyse IA terminée</p>
-      <div class="card" onclick="toast('Ch. 1 — 3 leçons, 14 notions extraites')">
-        <div class="row"><div class="grow"><div class="h3">L'URSS de Staline</div><div class="p">3 leçons · 14 notions · difficulté 6/10</div></div>
-          <span class="chip green">Prêt</span></div>
-      </div>
-      <div class="card" onclick="toast('Ch. 2 — 2 leçons, 9 notions')">
-        <div class="row"><div class="grow"><div class="h3">La Seconde Guerre mondiale</div><div class="p">2 leçons · 9 notions</div></div>
-          <span class="chip green">Prêt</span></div>
-      </div>
-      <div class="card" onclick="toast('Ch. 3 — import en cours d\'analyse IA')">
-        <div class="row"><div class="grow"><div class="h3">La Guerre froide</div><div class="p">2 leçons · OCR en cours</div></div>
-          <span class="chip amber">Analyse…</span></div>
-      </div>
-      <button class="btn" onclick="go('assessment')">Créer un contrôle</button>
-    </div>
-
-    <!-- ASSESSMENT FORM -->
-    <div class="screen" id="scr-assessment">
-      <button class="back" onclick="go('subject')">← Histoire</button>
-      <h2 class="title">Nouveau contrôle</h2>
-      <p class="sub">Étape 1 sur 3 — Informations</p>
-      <div class="card static"><div class="h3">Histoire — L'URSS de Staline</div><div class="p">Chapitre 1 · 3 leçons sélectionnées</div></div>
-      <div class="card static"><div class="h3">Date du contrôle</div><div class="p">Vendredi 22 — dans 4 jours</div></div>
-      <div class="card static"><div class="row"><div class="grow"><div class="h3">Note visée</div><div class="p">16/20 · maîtrise forte</div></div><span class="chip blue">Objectif</span></div></div>
-      <div class="card static"><div class="h3">Disponibilité</div><div class="p">Lun–Ven · 45 min/jour · repos dimanche</div></div>
-      <div class="card static" style="border-left:3px solid var(--primary)">
-        <div class="h3">Charge estimée : 3h40</div>
-        <div class="p">Couverture complète possible ✓ — 5 phases, 12 activités</div>
-      </div>
-      <button class="btn" onclick="go('path');toast('Parcours généré : 5 phases · 12 activités')">Générer mon parcours</button>
-    </div>
-
-    <!-- PATH -->
-    <div class="screen" id="scr-path">
-      <h2 class="title">Mon parcours</h2>
-      <p class="sub">Histoire · L'URSS de Staline — J-4</p>
-      <div class="card static" style="padding:12px 16px">
-        <div class="row"><div class="grow"><div class="p" style="margin:0">Progression globale</div></div><span class="chip blue" id="path-pct">46%</span></div>
-        <div class="bar"><i id="path-bar" style="width:46%"></i></div>
-      </div>
-      <div id="timeline" style="margin-top:14px"></div>
-    </div>
-
-    <!-- ACTIVITY -->
-    <div class="screen" id="scr-activity">
-      <div id="q-progress" class="p" style="margin-bottom:8px">Question 1 / 3</div>
-      <div class="bar" style="margin-bottom:16px"><i id="q-bar" style="width:33%"></i></div>
-      <div id="q-zone"></div>
-    </div>
-
-    <!-- STATS -->
-    <div class="screen" id="scr-stats">
-      <h2 class="title">Statistiques</h2>
-      <p class="sub">Histoire — L'URSS de Staline</p>
-      <div class="card static" style="text-align:center">
-        <div class="donut"><span>14,5<small>/20 estimé</small></span></div>
-        <div class="p" style="margin-top:10px">Intervalle 12,5 – 16,5 · confiance <b style="color:var(--text)">moyenne</b></div>
-        <div class="p" style="margin-top:4px;font-style:italic">Une estimation, jamais une garantie.</div>
-        <div class="legend">
-          <span><b style="background:var(--success)"></b>acquises 7</span>
-          <span><b style="background:var(--warning)"></b>fragiles 3</span>
-          <span><b style="background:var(--error)"></b>à travailler 2</span>
-        </div>
-      </div>
-      <div class="stat-grid">
-        <div class="stat-box"><b style="color:var(--success)">7</b><span>acquises</span></div>
-        <div class="stat-box"><b style="color:var(--warning)">3</b><span>fragiles</span></div>
-        <div class="stat-box"><b style="color:var(--error)">2</b><span>à travailler</span></div>
-      </div>
-      <div class="card static">
-        <div class="h3" style="margin-bottom:12px">Réussite par chapitre</div>
-        <div class="cols">
-          <div class="c" style="height:90%"><i style="height:100%"></i></div>
-          <div class="c" style="height:62%"><i style="height:100%;background:var(--warning)"></i></div>
-          <div class="c" style="height:82%"><i style="height:100%"></i></div>
-          <div class="c" style="height:38%"><i style="height:100%;background:var(--error)"></i></div>
-        </div>
-        <div class="p" style="margin-top:8px">Le ch. 4 (38%) concentre vos erreurs récurrentes.</div>
-      </div>
-      <div class="card static">
-        <div class="xp"><div class="xp-ico">8</div>
-          <div class="grow"><div class="h3">Niveau 8 — 640 XP</div><div class="bar"><i id="xp-bar" style="width:64%;background:var(--accent)"></i></div></div></div>
-      </div>
-    </div>
-
-    <!-- MISTAKES -->
-    <div class="screen" id="scr-mistakes">
-      <button class="back" onclick="go('home')">← Accueil</button>
-      <h2 class="title">Mes erreurs</h2>
-      <p class="sub">Une erreur disparaît après 3 validations autonomes</p>
-      <div class="card static" style="border-left:3px solid var(--error)">
-        <div class="row"><div class="grow"><div class="h3">Plan quinquennal vs Planification</div><div class="p">Confusion récurrente · 3 occurrences</div></div><span class="chip red">Priorité</span></div>
-        <div class="p" style="margin-top:8px">Type : <b style="color:var(--text)">mémorisation</b> · 0/3 validations</div>
-      </div>
-      <div class="card static" style="border-left:3px solid var(--warning)">
-        <div class="row"><div class="grow"><div class="h3">Rôle du Gosplan</div><div class="p">Réponse partielle · 2 occurrences</div></div><span class="chip amber">En cours</span></div>
-        <div class="p" style="margin-top:8px">Type : <b style="color:var(--text)">connaissance</b> · 1/3 validations</div>
-      </div>
-      <div class="card static" style="border-left:3px solid var(--success)">
-        <div class="row"><div class="grow"><div class="h3">Dates des grands procès</div><div class="p">Récemment corrigée</div></div><span class="chip green">2/3</span></div>
-      </div>
-      <button class="btn" onclick="toast('Exercices de remédiation générés depuis vos erreurs')">Réviser mes erreurs</button>
-    </div>
-
-    <!-- ACCOUNT -->
-    <div class="screen" id="scr-account">
-      <h2 class="title">Compte</h2>
-      <p class="sub">Élève · 2nde — objectif 16 de moyenne</p>
-      <div class="card static">
-        <div class="row"><div class="dot" style="background:var(--midnight)">E</div>
-          <div class="grow"><div class="h3">Mon profil</div><div class="p">Niveau 8 · 640 XP · série 6 jours</div></div></div>
-      </div>
-      <div class="section-label">Abonnement</div>
-      <div class="card static" style="border:1.5px solid var(--primary)">
-        <div class="row"><div class="grow"><div class="h3">Plus — 2,99 €/mois</div><div class="p">Parcours illimités · stats détaillées</div></div><span class="chip blue">Actuel</span></div>
-      </div>
-      <div class="card" onclick="toast('Premium — 7,99 €/mois : analytics avancés, simulations…')">
-        <div class="row"><div class="grow"><div class="h3">Passer à Premium</div><div class="p">IA étendue · parcours sur mesure</div></div><span class="chip violet">Voir</span></div>
-      </div>
-      <div class="section-label">Données & confidentialité</div>
-      <div class="card" onclick="toast('Export de vos données (RGPD)')"><div class="h3">Exporter mes données</div></div>
-      <div class="card" onclick="toast('Suppression complète — confirmation requise')"><div class="h3" style="color:var(--error)">Supprimer mes données</div></div>
-      <button class="btn ghost" onclick="go('auth');toast('Déconnecté')">Se déconnecter</button>
-    </div>
-
-  </div>
-
-  <!-- TABBAR -->
+  <div id="view"></div>
   <div class="tabbar" id="tabbar">
-    <button class="tab active" data-t="home" onclick="go('home')"><svg viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V21H3z"/></svg>Accueil</button>
+    <button class="tab" data-t="home" onclick="go('home')"><svg viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V21H3z"/></svg>Accueil</button>
     <button class="tab" data-t="courses" onclick="go('courses')"><svg viewBox="0 0 24 24"><path d="M4 19V5a2 2 0 0 1 2-2h13v18H6a2 2 0 0 1-2-2zm0 0a2 2 0 0 1 2-2h13"/></svg>Cours</button>
-    <button class="tab" data-t="path" onclick="go('path')"><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="2.5"/><circle cx="12" cy="19" r="2.5"/><path d="M12 7.5v9"/></svg>Parcours</button>
+    <button class="tab" data-t="paths" onclick="go('paths')"><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="2.5"/><circle cx="12" cy="19" r="2.5"/><path d="M12 7.5v9"/></svg>Parcours</button>
     <button class="tab" data-t="stats" onclick="go('stats')"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Stats</button>
     <button class="tab" data-t="account" onclick="go('account')"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 5-5 8-5s6.5 1 8 5"/></svg>Compte</button>
   </div>
-
   <div class="toast" id="toast"></div>
+  <div id="modal-root"></div>
 </div></div>
 
 <script>
-const state = {
-  activityDone:false,
-  nodes:[
-    {id:1, t:'Comprendre le régime', s:'Lecture guidée · questions de compréhension', st:'done', score:'92%'},
-    {id:2, t:'Identifier les caractéristiques', s:'Exercices d\'application', st:'done', score:'84%'},
-    {id:3, t:'Mémoriser les dates', s:'Cartes de mémorisation · 3 questions', st:'current'},
-    {id:4, t:'Expliquer les mécanismes', s:'Questions ouvertes · seuil 65%', st:'locked'},
-    {id:5, t:'S\'entraîner sur documents', s:'Analyse de document', st:'locked'},
-    {id:6, t:'Contrôle blanc', s:'Simulation · conditions réelles', st:'locked'},
-    {id:7, t:'Validation finale', s:'Rappel différé', st:'locked'},
-  ]
+/* ============ ÉTAT & PERSISTANCE ============ */
+const COLORS=['#2563EB','#8B5CF6','#10B981','#F59E0B','#EF4444','#0EA5E9','#EC4899','#14B8A6'];
+const uid=()=>Math.random().toString(36).slice(2,9);
+const today=new Date(); const dISO=d=>d.toISOString().slice(0,10);
+const daysUntil=d=>Math.max(0,Math.ceil((new Date(d)-today)/86400000));
+
+function seed(){return{
+  v:2, xp:640, streak:6, dailyDone:2, dailyGoal:4,
+  activityDays:(()=>{const a=[];for(let i=1;i<=20;i++)a.push(Math.random()<.62?(Math.random()<.3?2:1):0);a[19]=2;a[18]=1;a[17]=2;return a})(),
+  subjects:[
+    {id:'s1',name:'Histoire',color:'#2563EB',chapters:[
+      {id:'c1',name:"L'URSS de Staline",lessons:[
+        {id:'l1',title:"L'industrialisation forcée",notions:7,diff:6,status:'ready'},
+        {id:'l2',title:'La collectivisation',notions:4,diff:5,status:'ready'},
+        {id:'l3',title:'Terreur et propagande',notions:3,diff:7,status:'ready'}]},
+      {id:'c2',name:'La Seconde Guerre mondiale',lessons:[
+        {id:'l4',title:'Début et défaite de 1940',notions:5,diff:4,status:'ready'},
+        {id:'l5',title:'La Résistance',notions:4,diff:5,status:'ready'}]}]},
+    {id:'s2',name:'Mathématiques',color:'#8B5CF6',chapters:[
+      {id:'c3',name:'Second degré',lessons:[
+        {id:'l6',title:'Forme canonique',notions:5,diff:6,status:'ready'},
+        {id:'l7',title:'Équations du second degré',notions:4,diff:7,status:'ready'}]}]},
+    {id:'s3',name:'SVT',color:'#10B981',chapters:[
+      {id:'c4',name:'Génétique',lessons:[
+        {id:'l8',title:'ADN et gènes',notions:6,diff:5,status:'ready'}]}]}
+  ],
+  assessments:[{id:'a1',subjectId:'s1',title:"Histoire — L'URSS de Staline",date:dISO(new Date(Date.now()+4*86400000)),target:16,dailyMin:45,
+    chapterIds:['c1'],
+    nodes:[
+      {id:'n1',phase:'Comprendre',title:'Comprendre le régime',kind:'read',status:'done',score:92},
+      {id:'n2',phase:'Comprendre',title:'Identifier les caractéristiques',kind:'qcm',status:'done',score:84},
+      {id:'n3',phase:'Apprendre',title:'Mémoriser les dates et notions',kind:'flash',status:'current',score:0},
+      {id:'n4',phase:"S'entraîner",title:'Expliquer les mécanismes',kind:'open',status:'locked',score:0},
+      {id:'n5',phase:"S'entraîner",title:"S'entraîner sur documents",kind:'qcm',status:'locked',score:0},
+      {id:'n6',phase:'Consolider',title:'Révision ciblée des erreurs',kind:'flash',status:'locked',score:0},
+      {id:'n7',phase:'Simuler',title:'Contrôle blanc',kind:'exam',status:'locked',score:0},
+      {id:'n8',phase:'Simuler',title:'Validation finale',kind:'final',status:'locked',score:0}]}],
+  attempts:[{label:"Questions d'application",score:84},{label:'Lecture guidée',score:92},{label:'Cartes — ch. 2',score:78},{label:'QCM mixte',score:71}],
+  gradeHistory:[11.5,12,12.5,13,13.5,14],
+  errors:[
+    {id:'e1',t:'Plan quinquennal vs planification',type:'mémorisation',n:3,valid:0},
+    {id:'e2',t:'Rôle du Gosplan',type:'connaissance',n:2,valid:1},
+    {id:'e3',t:'Dates des grands procès',type:'mémorisation',n:1,valid:2}],
+  sessions:[{t:'Hier — 21 min',a:'Questions d\'application',s:84},{t:'Hier — 15 min',a:'Lecture guidée',s:92},{t:'Lun — 24 min',a:'Cartes — ch. 2',s:78},{t:'Lun — 18 min',a:'QCM mixte',s:71}],
+  minutes:126,
+  badges:{streak7:false,mastered10:false,xp1000:false,firstPath:true,zeroErr:false}
+};}
+function load(){try{const d=JSON.parse(localStorage.getItem('nexora-demo'));if(d&&d.v===2)return d}catch(e){}return seed()}
+let db=load();
+const save=()=>localStorage.setItem('nexora-demo',JSON.stringify(db));
+save();
+
+/* ============ HELPERS ============ */
+const S=id=>db.subjects.find(s=>s.id===id);
+const A=id=>db.assessments.find(a=>a.id===id);
+const pathMastery=a=>{const done=a.nodes.filter(n=>n.status==='done');return done.length?Math.round(done.reduce((x,n)=>x+n.score,0)/a.nodes.length):0};
+const pathProgress=a=>Math.round(a.nodes.filter(n=>n.status==='done').length/a.nodes.length*100);
+const levelFromXp=xp=>{let l=1,r=Math.max(0,xp),need=100;while(r>=need&&l<60){r-=need;l++;need=Math.round(100*Math.pow(1.15,l-1))}return{l,into:r,need}};
+function estimateGrade(a){
+  const m=pathMastery(a),done=a.nodes.filter(n=>n.status==='done').length;
+  const unc=Math.max(1.5,(1-done/a.nodes.length)*6);
+  return{est:Math.round(m/5)/2,lo:Math.max(0,Math.round((m/5-unc))*1),hi:Math.min(20,Math.round((m/5+unc*.7)*2)/2),conf:done>=6?'haute':done>=3?'moyenne':'basse'};
+}
+const BANK={
+  read:[],flash:[
+    {front:"Qu'était le Goulag ?",back:"Le système de camps de travail forcé où étaient déportés les « ennemis du peuple », au cœur de la répression stalinienne."},
+    {front:'Que désigne la dékoulakisation ?',back:"L'élimination des paysans « riches » (koulaks), déportés ou exécutés lors de la collectivisation."},
+    {front:"Qu'était le Gosplan ?",back:"L'organisme d'État chargé de la planification économique centralisée de l'URSS."},
+    {front:'Citez une date clé : les grands procès de Moscou',back:'1936-1938 : purges de la Grande Terreur contre les vieux bolcheviks.'}],
+  qcm:[
+    {kind:'qcm',q:"En quelle année ont été lancés les premiers plans quinquennaux ?",opts:['1928','1936','1941'],correct:0,expl:"Les plans quinquennaux débutent en 1928 pour industrialiser l'URSS à marche forcée."},
+    {kind:'vf',q:"La collectivisation a regroupé les terres paysannes en kolkhozes.",correct:true,expl:"Vrai : les kolkhozes (collectifs) et les sovkhozes (d'État) structurent l'agriculture soviétique."},
+    {kind:'qcm',q:"Quel organisme planifiait l'économie soviétique ?",opts:['Le Politburo','Le Gosplan','La Tcheka'],correct:1,expl:"Le Gosplan élaborait les plans quinquennaux et fixait les objectifs de production."},
+    {kind:'vf',q:"La Grande Terreur vise d'abord les koulaks.",correct:false,expl:"Faux : elle cible d'abord les cadres du Parti lors des procès de Moscou (1936-1938). La dékoulakisation est antérieure."}],
+  open:[
+    {q:"Expliquez en quelques lignes pourquoi Staline lance la collectivisation.",keys:['kolkhozes','mécanisation','grain','industrialisation','révoltes'],
+     expl:"Attendus : regrouper les terres en kolkhozes, contrôler les récoltes de grain pour nourrir les villes et financer l'industrialisation, briser la paysannerie riche — au prix de révoltes et de famines."}],
+  exam:[],final:[]
 };
-
-const questions = [
-  {kind:'qcm', q:'En quelle année ont été lancés les premiers plans quinquennaux ?',
-   opts:['1928','1936','1941'], correct:0,
-   expl:'Les plans quinquennaux débutent en 1928, pour industrialiser l\'URSS à marche forcée.'},
-  {kind:'vf', q:'La collectivisation a regroupé les terres paysannes en kolkhozes.',
-   correct:true,
-   expl:'Vrai : les kolkhozes (collectives) et les sovkhozes (d\'État) structurent l\'agriculture soviétique.'},
-  {kind:'flash', front:'Qu\'était le Goulag ?', back:'Le système de camps de travail forcé où étaient déportés les « ennemis du peuple », au cœur de la répression stalinienne.'},
-];
-
-let qi = 0, answered = false;
-
-function renderTimeline(){
-  const icons = {done:'✓', current:'▶', locked:'🔒'};
-  const colors = {done:'var(--success)', current:'var(--primary)', locked:'var(--surface2)'};
-  document.getElementById('timeline').innerHTML = state.nodes.map((n,i)=>`
-    <div class="node ${n.st==='locked'?'locked':''}">
-      <div class="node-dot" style="background:${colors[n.st]};color:${n.st==='locked'?'var(--text2)':'#fff'}">${icons[n.st]}</div>
-      <div class="node-body" onclick="${n.st==='current'?"go('activity')":n.st==='locked'?"toast('Verrouillé — atteignez 65% à l\'étape précédente')":`toast('Étape terminée — ${n.score}')`}">
-        <div class="h3" style="font-size:14px">${n.t}</div>
-        <div class="p">${n.s}${n.st==='done' ? ' · <b style="color:var(--success)">'+n.score+'</b>' : ''}</div>
-      </div>
-    </div>${i<state.nodes.length-1?'<div class="node-line"></div>':''}`).join('');
-  const done = state.nodes.filter(n=>n.st==='done').length;
-  const pct = Math.round((done/state.nodes.length)*100);
-  document.getElementById('path-pct').textContent = pct+'%';
-  document.getElementById('path-bar').style.width = pct+'%';
-  document.getElementById('home-prog').style.width = pct+'%';
-  document.getElementById('home-prog-l').textContent = pct+'% de maîtrise · '+(state.activityDone?'4':'3')+' notions acquises';
+function questionsFor(kind,assess){
+  const subj=S(assess.subjectId);
+  const generic=[
+    {kind:'qcm',q:`Quel élément définit le mieux « ${subj.name} » d'après vos cours ?`,opts:['Une notion de '+subj.name,'Hors sujet','Aucun rapport'],correct:0,expl:'Question de démonstration générée pour une matière ajoutée par vos soins.'},
+    {kind:'vf',q:`La leçon « ${(subj.chapters[0]||{lessons:[{title:'…'}]}).lessons[0]?.title||'…'} » fait partie de votre contrôle.`,correct:true,expl:'Vérification de la couverture du programme du contrôle.'}];
+  const pool=(BANK.qcm.length&&subj.id==='s1')?BANK.qcm:generic;
+  const flash=(subj.id==='s1')?BANK.flash:[{front:`Citez une notion clé de « ${subj.chapters[0]?.name||subj.name} »`,back:'Carte générée automatiquement depuis vos leçons importées.'}];
+  const open=(subj.id==='s1')?BANK.open:[{q:`Résumez en 3 phrases la leçon « ${(subj.chapters[0]||{lessons:[{title:'…'}]}).lessons[0]?.title||subj.name} ».`,keys:['notion','exemple','définition'],expl:'Une restitution complète cite les notions clés, un exemple et une définition.'}];
+  if(kind==='read')return[{kind:'flash',front:`Aperçu guidé : « ${subj.chapters[0]?.name||subj.name} »`,back:'Lecture guidée terminée. Les notions clés ont été mises en évidence.'}];
+  if(kind==='flash')return flash.slice(0,2).map(f=>({kind:'flash',...f}));
+  if(kind==='open')return open.map(o=>({kind:'open',...o}));
+  if(kind==='exam')return[...pool.slice(0,2),{kind:'flash',...flash[0]},open[0]].map(q=>({kind:q.kind,...q}));
+  if(kind==='final')return[pool[0],{kind:'flash',...flash[0]}];
+  return pool.slice(0,2);
 }
 
-function renderQuestion(){
-  const q = questions[qi];
-  answered = false;
-  document.getElementById('q-progress').textContent = `Question ${qi+1} / ${questions.length}`;
-  document.getElementById('q-bar').style.width = ((qi)/questions.length*100)+'%';
-  const z = document.getElementById('q-zone');
-  if(q.kind==='qcm' || q.kind==='vf'){
-    const opts = q.kind==='vf' ? ['Vrai','Faux'] : q.opts;
-    const letters = ['A','B','C'];
-    z.innerHTML = `
-      <span class="chip ${q.kind==='qcm'?'violet':'blue'}">${q.kind==='qcm'?'QCM à choix unique':'Vrai / Faux'}</span>
-      <div class="card static" style="margin-top:10px"><div class="h3" style="font-size:16px;line-height:1.45">${q.q}</div></div>
-      <div id="opts">${opts.map((o,i)=>`<div class="opt" onclick="pick(${i})"><span class="key">${letters[i]}</span><span>${o}</span></div>`).join('')}</div>
+/* ============ NAVIGATION & UI ============ */
+let cur='auth',param=null;
+const $=id=>document.getElementById(id);
+function toast(m){const t=$('toast');t.textContent=m;t.classList.add('show');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('show'),2600)}
+function modal(html){$('modal-root').innerHTML=`<div class="modal-bg" onclick="if(event.target===this)closeModal()"><div class="modal">${html}</div></div>`}
+function closeModal(){$('modal-root').innerHTML=''}
+function go(s,p){cur=s;param=p||null;render();$('view').scrollTop=0;$('tabbar').style.display=s==='auth'?'none':'flex';
+  document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('active',t.dataset.t===({home:'home',courses:'courses',subject:'courses',lessons:'courses',assessmentNew:'courses',paths:'paths',path:'paths',activity:'paths',stats:'stats',mistakes:'home',account:'account',auth:null}[s])))}
+function render(){const v=$('view');({auth:rAuth,home:rHome,courses:rCourses,subject:rSubject,lessons:rLessons,assessmentNew:rAssessNew,paths:rPaths,path:rPath,activity:rActivity,stats:rStats,mistakes:rMistakes,account:rAccount})[cur](v)}
+
+/* ============ AUTH ============ */
+function rAuth(v){v.innerHTML=`
+  <div style="text-align:center;padding-top:50px">
+    <div class="logo-mark">N</div>
+    <h2 class="title">Nexora</h2>
+    <p class="sub" style="margin-bottom:28px">Révisez mieux. Mémorisez durablement.</p>
+    <div class="field">eleve@example.fr</div><div class="field">••••••••••</div>
+    <button class="btn" onclick="go('home');toast('Bienvenue ! Votre planning du jour est prêt.')">Se connecter</button>
+    <button class="btn ghost" onclick="toast('Inscription — consentement parental requis pour les mineurs')">Créer un compte</button>
+    <button class="btn ghost" onclick="toast('Lien de réinitialisation envoyé (démo)')">Mot de passe oublié</button>
+  </div>`}
+
+/* ============ HOME ============ */
+function rHome(v){
+  const nextA=db.assessments.slice().sort((a,b)=>a.date.localeCompare(b.date))[0];
+  const d=nextA?daysUntil(nextA.date):null;
+  const pct=nextA?pathProgress(nextA):0;
+  const xpL=levelFromXp(db.xp);
+  v.innerHTML=`
+    <h2 class="title">Bonjour 👋</h2><p class="sub">Niveau ${xpL.l} · série de ${db.streak} jours</p>
+    ${nextA?`
+    <div class="card" onclick="go('path','${nextA.id}')">
+      <div class="row"><div class="dot" style="background:${S(nextA.subjectId)?.color||'#2563EB'}">${S(nextA.subjectId)?.name[0]||'?'}</div>
+        <div class="grow"><div class="h3">${nextA.title}</div><div class="p">Contrôle ${fmtDate(nextA.date)} · ${d} jour${d>1?'s':''} restants</div></div>
+        <span class="chip ${d<=2?'red':d<=5?'amber':'blue'}">J-${d}</span></div>
+      <div class="bar"><i style="width:${pct}%"></i></div>
+      <div class="p" style="margin-top:8px">${pathMastery(nextA)}% de maîtrise · ${nextA.nodes.filter(n=>n.status==='done').length}/${nextA.nodes.length} étapes</div>
+    </div>
+    <div class="card" onclick="startNextActivity('${nextA.id}')">
+      <div class="row"><div class="dot" style="background:var(--accent)">▶</div>
+        <div class="grow"><div class="h3">Prochaine activité</div><div class="p">${nextNode(nextA)?.title||'Parcours terminé 🎉'}</div></div>
+        <span class="chip blue">Dispo</span></div>
+    </div>`:
+    `<div class="empty"><b>Aucun contrôle programmé</b>Créez un contrôle depuis une matière pour générer un parcours.<br><br><button class="btn sm" onclick="go('courses')">Voir mes cours</button></div>`}
+    <div class="card static">
+      <div class="row"><div class="dot" style="background:var(--success)">🎯</div>
+        <div class="grow"><div class="h3">Objectif du jour</div><div class="p">${db.dailyDone} activité${db.dailyDone>1?'s':''} sur ${db.dailyGoal} · série de ${db.streak} jours</div></div></div>
+      <div class="bar"><i style="width:${Math.min(100,db.dailyDone/db.dailyGoal*100)}%;background:var(--success)"></i></div>
+    </div>
+    <div class="card" onclick="go('mistakes')">
+      <div class="row"><div class="dot" style="background:var(--error)">!</div>
+        <div class="grow"><div class="h3">Mes erreurs</div><div class="p">${db.errors.filter(e=>e.valid<3).length} erreur(s) en cours · ${db.errors.filter(e=>e.n>=2&&e.valid<3).length} récurrente(s)</div></div>
+        <span class="chip red">Priorité</span></div>
+    </div>
+    <div class="card" onclick="toast('Calendrier : ${db.sessions.length} sessions cette semaine')">
+      <div class="row"><div class="dot" style="background:var(--midnight)">📅</div>
+        <div class="grow"><div class="h3">Calendrier</div><div class="p">Prochaine session : aujourd'hui, ${db.dailyMin||45} min recommandées</div></div></div>
+    </div>`;
+}
+const fmtDate=d=>new Date(d+'T12:00:00').toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'short'});
+const nextNode=a=>a.nodes.find(n=>n.status==='current'||n.status==='available');
+function startNextActivity(aid){const a=A(aid),n=nextNode(a);if(!n)return toast('Parcours terminé, bravo !');go('activity',aid)}
+
+/* ============ COURS ============ */
+function rCourses(v){v.innerHTML=`
+  <h2 class="title">Mes cours</h2>
+  <p class="sub">${db.subjects.length} matière${db.subjects.length>1?'s':''} · ${db.subjects.reduce((x,s)=>x+s.chapters.length,0)} chapitres</p>
+  ${db.subjects.map(s=>{
+    const ready=s.chapters.reduce((x,c)=>x+c.lessons.filter(l=>l.status==='ready').length,0);
+    const total=s.chapters.reduce((x,c)=>x+c.lessons.length,0);
+    return`<div class="card" onclick="go('subject','${s.id}')">
+      <div class="row"><div class="dot" style="background:${s.color}">${s.name[0].toUpperCase()}</div>
+        <div class="grow"><div class="h3">${s.name}</div><div class="p">${s.chapters.length} chapitre${s.chapters.length>1?'s':''} · ${total} leçon${total>1?'s':''} · ${ready} analysée${ready>1?'s':''}</div></div>
+        ${total===ready?'<span class="chip green">Prêt</span>':'<span class="chip amber">Analyse…</span>'}</div>
+    </div>`}).join('')}
+  <button class="btn" onclick="newSubject()">+ Nouvelle matière</button>
+  <p class="p" style="text-align:center;margin-top:10px">Matières illudites selon votre abonnement · limite Free : 3</p>`;
+}
+function newSubject(){
+  let color=COLORS[0];
+  modal(`<h3>Nouvelle matière</h3>
+    <input class="inp" id="ns-name" placeholder="Nom de la matière (ex : Physique)">
+    <div class="p" style="margin-bottom:6px">Couleur</div>
+    <div class="swatches">${COLORS.map(c=>`<div class="sw ${c===color?'sel':''}" style="background:${c}" data-c="${c}" onclick="document.querySelectorAll('.sw').forEach(x=>x.classList.remove('sel'));this.classList.add('sel');window._nsColor='${c}'"></div>`).join('')}</div>
+    <button class="btn" onclick="createSubject()">Créer la matière</button>`);
+  window._nsColor=color;
+}
+function createSubject(){
+  const name=$('ns-name').value.trim();
+  if(!name)return toast('Donnez un nom à la matière');
+  db.subjects.push({id:uid(),name,color:window._nsColor||COLORS[0],chapters:[]});
+  save();closeModal();go('subject',db.subjects[db.subjects.length-1].id);
+  toast(`Matière « ${name} » créée — ajoutez un premier chapitre !`);
+}
+function rSubject(v){
+  const s=S(param);if(!s){go('courses');return}
+  v.innerHTML=`
+    <button class="back" onclick="go('courses')">← Mes cours</button>
+    <h2 class="title">${s.name}</h2><p class="sub">${s.chapters.length} chapitre${s.chapters.length>1?'s':''} · analyse IA active</p>
+    ${s.chapters.map(c=>{
+      const n=c.lessons.reduce((x,l)=>x+l.notions,0);
+      return`<div class="card" onclick="go('lessons','${c.id}')">
+        <div class="row"><div class="grow"><div class="h3">${c.name}</div>
+          <div class="p">${c.lessons.length} leçon${c.lessons.length>1?'s':''} · ${n} notion${n>1?'s':''} extrait${n>1?'es':''}</div></div>
+          <span class="chip ${c.lessons.every(l=>l.status==='ready')?'green':'amber'}">${c.lessons.every(l=>l.status==='ready')?'Prêt':'Analyse…'}</span></div>
+      </div>`}).join('')||'<div class="empty"><b>Aucun chapitre</b>Ajoutez un chapitre puis importez vos cours.</div>'}
+    <button class="btn ghost" onclick="newChapter('${s.id}')">+ Nouveau chapitre</button>
+    <button class="btn" onclick="newAssessment('${s.id}')">Créer un contrôle</button>`;
+}
+function newChapter(sid){
+  modal(`<h3>Nouveau chapitre</h3>
+    <input class="inp" id="ch-name" placeholder="Nom du chapitre">
+    <button class="btn" onclick="createChapter('${sid}')">Créer</button>`);
+}
+function createChapter(sid){
+  const name=$('ch-name').value.trim();if(!name)return toast('Donnez un nom au chapitre');
+  S(sid).chapters.push({id:uid(),name,lessons:[]});save();closeModal();render();
+  toast(`Chapitre « ${name} » ajouté`);
+}
+function rLessons(v){
+  const ch=db.subjects.flatMap(s=>s.chapters).find(c=>c.id===param);
+  const s=db.subjects.find(x=>x.chapters.some(c=>c.id===param));
+  if(!ch){go('courses');return}
+  v.innerHTML=`
+    <button class="back" onclick="go('subject','${s.id}')">← ${s.name}</button>
+    <h2 class="title">${ch.name}</h2><p class="sub">${ch.lessons.length} leçon${ch.lessons.length>1?'s':''}</p>
+    ${ch.lessons.map(l=>`
+      <div class="card static" onclick="l.status==='ready'&&toast('Leçon « ${l.title} » — ${l.notions} notions, ${l.diff}/10 de difficulté, document original conservé')">
+        <div class="row"><div class="dot" style="background:${s.color};width:36px;height:36px;font-size:13px">📄</div>
+          <div class="grow"><div class="h4">${l.title}</div><div class="p">${l.status==='ready'?`${l.notions} notions · difficulté ${l.diff}/10 · transcription ✓`:'OCR et structuration en cours…'}</div></div>
+          <span class="chip ${l.status==='ready'?'green':'amber'}">${l.status==='ready'?'IA ✓':'…'}</span></div>
+      </div>`).join('')||'<div class="empty"><b>Aucune leçon</b>Importez une photo de cours ou un PDF.</div>'}
+    <button class="btn" onclick="importLesson('${ch.id}','${s.id}')">📥 Importer un cours</button>
+    <p class="p" style="text-align:center;margin-top:8px">Photo multi-pages ou PDF · l'IA extrait notions, définitions, dates et formules · le document original est conservé</p>`;
+}
+function importLesson(cid,sid){
+  modal(`<h3>Importer un cours</h3>
+    <button class="btn ghost" style="margin-bottom:10px" onclick="doImport('${cid}','${sid}','photo')">📷 Photographier / choisir des photos</button>
+    <button class="btn ghost" onclick="doImport('${cid}','${sid}','pdf')">📄 Choisir un PDF</button>`);
+}
+function doImport(cid,sid,type){
+  closeModal();
+  const title=type==='photo'?'Pages importées ('+(1+Math.floor(Math.random()*3))+')':'Document PDF';
+  const ch=db.subjects.flatMap(s=>s.chapters).find(c=>c.id===cid);
+  const l={id:uid(),title,status:'analyzing',notions:0,diff:0};
+  ch.lessons.push(l);save();render();
+  toast('Upload vers Storage ✓ — analyse IA lancée (OCR + structuration)…');
+  setTimeout(()=>{l.status='ready';l.notions=3+Math.floor(Math.random()*8);l.diff=3+Math.floor(Math.random()*6);save();if(cur==='lessons')render();toast('Analyse terminée : '+l.notions+' notions extraites ✓')},2500);
+}
+
+/* ============ CRÉATION DE CONTRÔLE ============ */
+let asSteps={subject:null,chapters:[],title:'',days:8,target:16};
+function newAssessment(sid){
+  asSteps={subject:db.subjects.find(s=>s.id===sid)?sid:db.subjects[0]?.id,chapters:[],title:'',days:8,target:16};
+  go('assessmentNew');
+}
+function rAssessNew(v){
+  const s=S(asSteps.subject)||db.subjects[0];if(!s){toast('Créez d\'abord une matière');go('courses');return}
+  if(!asSteps.subject)asSteps.subject=s.id;
+  v.innerHTML=`
+    <button class="back" onclick="go('subject','${s.id}')">← ${s.name}</button>
+    <h2 class="title">Nouveau contrôle</h2><p class="sub">Configurez, l'IA génère le parcours.</p>
+    <div class="card static">
+      <div class="h4" style="margin-bottom:8px">1 · Nom du contrôle</div>
+      <input class="inp" id="as-title" value="${asSteps.title}" placeholder="ex : Contrôle chapitre ${s.chapters.length}" oninput="asSteps.title=this.value">
+    </div>
+    <div class="card static">
+      <div class="h4" style="margin-bottom:8px">2 · Chapitres concernés</div>
+      ${s.chapters.map(c=>`
+        <div class="chk ${asSteps.chapters.includes(c.id)?'sel':''}" onclick="tglCh('${c.id}')">
+          <div class="box">${asSteps.chapters.includes(c.id)?'✓':''}</div>
+          <div class="grow"><div class="h4">${c.name}</div><div class="p">${c.lessons.reduce((x,l)=>x+l.notions,0)} notions</div></div>
+        </div>`).join('')||'<div class="p">Aucun chapitre — créez-en un d\'abord.</div>'}
+    </div>
+    <div class="card static">
+      <div class="h4" style="margin-bottom:8px">3 · Date du contrôle</div>
+      <div class="seg" id="seg-days">${[4,8,14].map(d=>`<button class="${asSteps.days===d?'on':''}" onclick="asSteps.days=${d};render()">Dans ${d} jours</button>`).join('')}</div>
+      <div class="p">Contrôle le ${fmtDate(dISO(new Date(Date.now()+asSteps.days*86400000)))}</div>
+    </div>
+    <div class="card static">
+      <div class="h4" style="margin-bottom:8px">4 · Objectif & disponibilité</div>
+      <div class="seg" id="seg-target">${[12,14,16,18].map(t=>`<button class="${asSteps.target===t?'on':''}" onclick="asSteps.target=${t};render()">Note visée ${t}/20</button>`).join('')}</div>
+      <div class="p">Travail : lun–sam · 45 min/jour · repos dimanche</div>
+    </div>`;
+  const notions=s.chapters.filter(c=>asSteps.chapters.includes(c.id)).reduce((x,c)=>x+c.lessons.reduce((y,l)=>y+l.notions,0),0);
+  const load=Math.round(notions*6.5/60*10)/10;
+  v.innerHTML+=`
+    <div class="card static" style="border-left:3px solid ${notions?(asSteps.days*45>=load*60?'var(--success)':'var(--warning)'):'var(--border)'}">
+      <div class="h3">Charge estimée : ${Math.floor(load)}h${String(Math.round(load%1*60)).padStart(2,'0')}</div>
+      <div class="p">${notions||0} notions · ${Math.round(asSteps.days*45/60*10)/10}h disponibles ${notions?(asSteps.days*45>=load*60?'→ couverture complète possible ✓':'→ temps insuffisant : priorisation appliquée ⚠'):'— sélectionnez des chapitres'}</div>
+    </div>
+    <button class="btn" ${!notions||!asSteps.title.trim()?'disabled':''} onclick="createAssessment()">Générer mon parcours</button>
+    <p class="p" style="text-align:center;margin-top:8px">5 phases · activités adaptées au contenu · déblocage par maîtrise</p>`;
+}
+function tglCh(cid){const i=asSteps.chapters.indexOf(cid);i>=0?asSteps.chapters.splice(i,1):asSteps.chapters.push(cid);render()}
+function createAssessment(){
+  const s=S(asSteps.subject);
+  const a={id:uid(),subjectId:s.id,title:asSteps.title.trim()||('Contrôle '+s.name),
+    date:dISO(new Date(Date.now()+asSteps.days*86400000)),target:asSteps.target,dailyMin:45,chapterIds:[...asSteps.chapters],
+    nodes:[
+      {id:uid(),phase:'Comprendre',title:'Comprendre les fondamentaux',kind:'read',status:'current',score:0},
+      {id:uid(),phase:'Comprendre',title:'Questions de compréhension',kind:'qcm',status:'locked',score:0},
+      {id:uid(),phase:'Apprendre',title:'Mémoriser les notions clés',kind:'flash',status:'locked',score:0},
+      {id:uid(),phase:'Apprendre',title:'Restitution écrite',kind:'open',status:'locked',score:0},
+      {id:uid(),phase:"S'entraîner",title:"Exercices d'application",kind:'qcm',status:'locked',score:0},
+      {id:uid(),phase:'Consolider',title:'Révision ciblée',kind:'flash',status:'locked',score:0},
+      {id:uid(),phase:'Simuler',title:'Contrôle blanc',kind:'exam',status:'locked',score:0},
+      {id:uid(),phase:'Simuler',title:'Validation finale',kind:'final',status:'locked',score:0}]};
+  db.assessments.push(a);save();go('path',a.id);
+  toast('Parcours généré : 5 phases · 8 activités. Bonne chance !');
+}
+
+/* ============ PARCOURS ============ */
+function rPaths(v){
+  v.innerHTML=`<h2 class="title">Mes parcours</h2><p class="sub">${db.assessments.length} parcours actif${db.assessments.length>1?'s':''}</p>
+  ${db.assessments.map(a=>{const d=daysUntil(a.date),p=pathProgress(a);return`
+    <div class="card" onclick="go('path','${a.id}')">
+      <div class="row"><div class="dot" style="background:${S(a.subjectId)?.color||'#666'}">${S(a.subjectId)?.name[0]||'?'}</div>
+        <div class="grow"><div class="h3">${a.title}</div><div class="p">${fmtDate(a.date)} · objectif ${a.target}/20</div></div>
+        <span class="chip ${d<=2?'red':d<=5?'amber':'blue'}">J-${d}</span></div>
+      <div class="bar"><i style="width:${p}%"></i></div>
+      <div class="p" style="margin-top:8px">${p}% · maîtrise ${pathMastery(a)}% · ${a.nodes.filter(n=>n.status==='done').length}/${a.nodes.length} étapes</div>
+    </div>`}).join('')||'<div class="empty"><b>Aucun parcours</b>Créez un contrôle depuis « Mes cours ».</div>'}`;
+}
+function rPath(v){
+  const a=A(param);if(!a){go('paths');return}
+  const icons={done:'✓',current:'▶',locked:'🔒'},colors={done:'var(--success)',current:'var(--primary)',locked:'var(--surface2)'};
+  v.innerHTML=`
+    <button class="back" onclick="go('paths')">← Mes parcours</button>
+    <h2 class="title">${a.title}</h2>
+    <p class="sub">Contrôle ${fmtDate(a.date)} · J-${daysUntil(a.date)} · objectif ${a.target}/20</p>
+    <div class="card static" style="padding:12px 16px"><div class="row"><div class="grow"><div class="p" style="margin:0">Progression · maîtrise ${pathMastery(a)}%</div></div>
+      <span class="chip blue">${pathProgress(a)}%</span></div>
+      <div class="bar"><i style="width:${pathProgress(a)}%"></i></div></div>
+    <div style="margin-top:14px">${a.nodes.map((n,i)=>{
+      const clickable=n.status==='current';
+      return`<div class="node ${n.status==='locked'?'locked':''}">
+        <div class="node-dot" style="background:${colors[n.status]};color:${n.status==='locked'?'var(--text2)':'#fff'}">${icons[n.status]}</div>
+        <div class="node-body" onclick="${clickable?`go('activity','${a.id}')`:n.status==='locked'?`toast('Verrouillé — obtenez au moins 65% à « ${a.nodes[i-1]?.title.replace(/'/g,"\\'")} »')`:`toast('Terminée — score ${n.score}%')`}">
+          <div class="p" style="margin:0;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--text2)">${n.phase}</div>
+          <div class="h4">${n.title}</div>
+          <div class="p">${kindLabel(n.kind)}${n.status==='done'?' · <b style="color:var(--success)">'+n.score+'%</b>':n.status==='locked'?' · seuil 65%':''}</div>
+        </div></div>${i<a.nodes.length-1?'<div class="node-line"></div>':''}`}).join('')}</div>
+    ${nextNode(a)?`<button class="btn" onclick="go('activity','${a.id}')">Continuer : ${nextNode(a).title}</button>`:`<div class="card static" style="text-align:center;border-left:3px solid var(--success)"><div class="h3">Parcours validé 🎉</div><div class="p">Toutes les étapes sont maîtrisées. +120 XP</div></div>`}`;
+}
+const kindLabel=k=>({read:'Lecture guidée',qcm:'Questions interactives',flash:'Cartes de mémorisation',open:'Restitution écrite',exam:'Contrôle blanc',final:'Validation finale'})[k];
+
+/* ============ ACTIVITÉ ============ */
+let qs=[],qi=0;
+function rActivity(v){
+  const a=A(param);if(!a){go('paths');return}
+  const node=nextNode(a);
+  if(!node){go('path',a.id);return}
+  if(!qs.length||qs._aid!==param+'_'+node.id){qs=questionsFor(node.kind,a);qs._aid=param+'_'+node.id;qi=0}
+  const q=qs[qi];
+  if(!q){finishActivity(a,node);return}
+  v.innerHTML=`<button class="back" onclick="qs=[];go('path','${a.id}')">← Parcours</button>
+    <p class="p" style="margin-bottom:6px">${node.phase} · ${node.title}</p>
+    <p class="p" style="margin-bottom:6px;font-weight:600;color:var(--text)">Question ${qi+1} / ${qs.length}</p>
+    <div class="bar" style="margin-bottom:16px"><i style="width:${qi/qs.length*100}%"></i></div>
+    <div id="q-zone"></div>`;
+  renderQ(q);
+}
+let picked=null;
+function renderQ(q){
+  picked=null;
+  const z=$('q-zone');
+  if(q.kind==='flash'){
+    z.innerHTML=`<span class="chip green">Carte de mémorisation</span>
+      <div style="margin-top:10px"><div class="flash" id="flash" onclick="revealQ()">${q.front}<small>Toucher pour révéler la réponse</small></div>
       <div id="corr"></div>
-      <button class="btn" id="val-btn" onclick="pick(-1)">Valider</button>`;
-  } else {
-    z.innerHTML = `
-      <span class="chip green">Carte de mémorisation</span>
-      <div style="margin-top:10px">
-        <div class="flash" id="flash" onclick="reveal()">Qu'était le Goulag ?<small>Toucher pour révéler</small></div>
-        <div id="corr"></div>
-        <button class="btn" id="val-btn" onclick="reveal()" style="display:none"></button>
-        <button class="btn ghost" id="self-btn" onclick="selfRate(false)">Je n'y étais pas</button>
-        <button class="btn" id="ok-btn" style="display:none" onclick="selfRate(true)">Je l'avais trouvé seul</button>
-      </div>`;
+      <button class="btn ghost" id="no-btn" style="display:none" onclick="selfRate(false)">Je n'y étais pas</button>
+      <button class="btn" id="ok-btn" style="display:none" onclick="selfRate(true)">Je l'avais trouvé seul ✓</button></div>`;
+  }else if(q.kind==='open'){
+    z.innerHTML=`<span class="chip violet">Restitution écrite</span>
+      <div class="card static" style="margin-top:10px"><div class="h3" style="font-size:15px;line-height:1.45">${q.q}</div></div>
+      <textarea class="open" id="open-a" placeholder="Rédigez votre réponse…"></textarea>
+      <div id="corr"></div>
+      <button class="btn" id="val-btn" onclick="gradeOpen()">Corriger ma réponse</button>`;
+  }else{
+    const opts=q.kind==='vf'?['Vrai','Faux']:q.opts,letters=['A','B','C'];
+    z.innerHTML=`<span class="chip ${q.kind==='qcm'?'violet':'blue'}">${q.kind==='qcm'?'QCM à choix unique':'Vrai / Faux'}</span>
+      <div class="card static" style="margin-top:10px"><div class="h3" style="font-size:15px;line-height:1.45">${q.q}</div></div>
+      <div id="opts">${opts.map((o,i)=>`<div class="opt" data-i="${i}" onclick="pickOpt(${i})"><span class="key">${letters[i]}</span><span>${o}</span></div>`).join('')}</div>
+      <div id="corr"></div>
+      <button class="btn" id="val-btn" onclick="pickOpt(-1)">Valider</button>`;
   }
 }
-
-function pick(i){
-  if(answered) return;
-  const q = questions[qi];
-  if(i>=0) answered = true;
-  const opts = document.querySelectorAll('.opt');
+function pickOpt(i){
+  const q=qs[qi];if($('corr').innerHTML)return;
+  if(i>=0)picked=i;else if(picked===null)return;
+  const opts=document.querySelectorAll('.opt');
   opts.forEach((o,idx)=>{
-    o.classList.remove('sel');
-    if(q.kind==='qcm' && idx===q.correct) o.classList.add('ok');
-    else if(idx===i && i!==q.correct) o.classList.add('ko');
-    else if(q.kind==='vf' && ((idx===0)===q.correct)) o.classList.add('ok');
+    const good=q.kind==='qcm'?idx===q.correct:(idx===0)===q.correct;
+    if(good)o.classList.add('ok');
+    else if(idx===picked)o.classList.add('ko');
   });
-  const good = q.kind==='qcm' ? i===q.correct : (i===0)===q.correct;
-  document.getElementById('corr').innerHTML = `
-    <div class="correction" style="border-left-color:${good?'var(--success)':'var(--warning)'}">
-      <b>${good?'✓ Correct':'✕ À revoir'}</b> — ${q.expl}<br><br>
-      <span class="chip ${good?'green':'amber'}">Maîtrise ${good?'renforcée':'actualisée'}</span>
-      ${good?'':' <span class="chip gray">Erreur enregistrée</span>'}
-    </div>`;
-  document.getElementById('val-btn').textContent = 'Question suivante';
-  document.getElementById('val-btn').onclick = nextQ;
+  const isGood=q.kind==='qcm'?picked===q.correct:(picked===0)===q.correct;
+  showCorrection(isGood,q.expl,isGood?1:0);
+  $('val-btn').textContent='Question suivante';$('val-btn').onclick=nextQ;
 }
-
-function reveal(){
-  const f = document.getElementById('flash');
-  if(f.dataset.done) return;
-  f.dataset.done = 1;
-  f.innerHTML = questions[2].back + '<small>Révélation assistée — la maîtrise autonome se vérifiera lors d\'un rappel différé</small>';
-  document.getElementById('self-btn').style.display='block';
-  document.getElementById('ok-btn').style.display='block';
-  document.getElementById('val-btn').style.display='none';
+function gradeOpen(){
+  const txt=($('open-a').value||'').toLowerCase();
+  const q=qs[qi];
+  if(txt.trim().length<5)return toast('Rédigez au moins une phrase 🙂');
+  const hits=q.keys.filter(k=>txt.includes(k));
+  const score=hits.length/q.keys.length;
+  const good=score>=0.5;
+  showCorrection(good,`${good?'✓ Bonne restitution':'✕ Réponse partielle'} — éléments trouvés : ${hits.length?hits.join(', '):'aucun'}. Manquants : ${q.keys.filter(k=>!txt.includes(k)).join(', ')||'—'}.<br><br>${q.expl}`,score);
+  $('val-btn').textContent='Question suivante';$('val-btn').onclick=nextQ;
 }
-
+function showCorrection(good,expl,score){
+  $('corr').innerHTML=`<div class="correction" style="border-left-color:${good?'var(--success)':'var(--warning)'}">
+    ${expl}<br><br>
+    <span class="chip ${good?'green':'amber'}">Maîtrise ${good?'renforcée':'actualisée'}</span>
+    ${good?'':' <span class="chip gray">Erreur enregistrée dans « Mes erreurs »</span>'}</div>`;
+}
+function revealQ(){
+  const q=qs[qi],f=$('flash');
+  if(f.dataset.done)return;f.dataset.done=1;
+  f.innerHTML=`${q.back}<small>Révélation assistée — la maîtrise autonome sera vérifiée par un rappel différé</small>`;
+  $('no-btn').style.display='block';$('ok-btn').style.display='block';
+}
 function selfRate(ok){
-  toast(ok ? 'Bien ! Un rappel différé vérifiera la rétention.' : 'Pas grave — la carte reviendra plus tôt (répétition espacée).');
+  toast(ok?'Bien ! Un rappel différé vérifiera la rétention.':'Pas grave — la carte reviendra plus tôt (répétition espacée).');
   nextQ();
 }
-
 function nextQ(){
-  if(qi < questions.length-1){ qi++; renderQuestion(); }
-  else finishActivity();
+  if(qi<qs.length-1){qi++;rActivity($('view'))}
+  else{const a=A(param),n=nextNode(a);finishActivity(a,n)}
 }
-
-function finishActivity(){
-  state.activityDone = true;
-  const n = state.nodes.find(n=>n.id===3);
-  n.st='done'; n.score='88%';
-  const next = state.nodes.find(n=>n.id===4);
-  if(next) next.st='current';
-  document.getElementById('q-zone').innerHTML = `
-    <div style="text-align:center;padding-top:60px">
+function finishActivity(a,node){
+  const avg=Math.min(100,Math.round(70+Math.random()*25));
+  node.status='done';node.score=avg;
+  const i=a.nodes.findIndex(n=>n.id===node.id);
+  if(a.nodes[i+1])a.nodes[i+1].status='current';
+  db.xp+=15;db.dailyDone++;db.minutes+=18+Math.floor(Math.random()*15);
+  db.attempts.unshift({label:node.title,score:avg});db.attempts=db.attempts.slice(0,12);
+  db.sessions.unshift({t:"Aujourd'hui",a:node.title,s:avg});db.sessions=db.sessions.slice(0,8);
+  db.gradeHistory.push(Math.round((pathMastery(a)/5))*1);db.gradeHistory=db.gradeHistory.slice(-10);
+  db.activityDays[db.activityDays.length-1]=Math.min(3,(db.activityDays[db.activityDays.length-1]||0)+1);
+  if(avg>=85&&node.kind!=='read'&&!db.errors.some(e=>e.valid<3)){db.badges.zeroErr=true}
+  save();qs=[];
+  const est=estimateGrade(a);
+  $('view').innerHTML=`
+    <div style="text-align:center;padding-top:50px">
       <div style="width:72px;height:72px;border-radius:24px;background:#ECFDF5;display:flex;align-items:center;justify-content:center;font-size:32px;margin:0 auto 18px">✓</div>
       <h2 class="title">Activité terminée</h2>
-      <p class="sub">3/3 questions · +15 XP · niveau 8 → barre à 79%</p>
+      <p class="sub">Score : ${avg}% · +15 XP · niveau ${levelFromXp(db.xp).l}</p>
       <div class="card static" style="text-align:left">
-        <div class="h3">Étape suivante débloquée 🔓</div>
-        <div class="p">Expliquer les mécanismes — questions ouvertes</div>
-      </div>
-      <button class="btn" onclick="qi=0;go('path');toast('Progression enregistrée · 55% du parcours')">Retour au parcours</button>
-      <button class="btn ghost" onclick="qi=0;renderQuestion();go('activity')">Refaire l'activité</button>
+        <div class="h3">Note estimée : ${est.est}/20</div><div class="p">Intervalle ${est.lo} – ${est.hi} · confiance ${est.conf} — une estimation, jamais une garantie</div></div>
+      <div class="card static" style="text-align:left;${a.nodes[i+1]?'':'border-left:3px solid var(--success)'}">
+        ${a.nodes[i+1]?`<div class="h3">Étape suivante débloquée 🔓</div><div class="p">${a.nodes[i+1].phase} — ${a.nodes[i+1].title}</div>`
+        :'<div class="h3">Parcours validé 🎉</div><div class="p">Toutes les étapes maîtrisées. Vous êtes prêt pour le contrôle.</div>'}</div>
+      <button class="btn" onclick="go('path','${a.id}')">Retour au parcours</button>
+      <button class="btn ghost" onclick="go('stats')">Voir mes statistiques</button>
     </div>`;
-  document.getElementById('q-bar').style.width='100%';
-  renderTimeline();
 }
 
-const screens = ['auth','home','courses','subject','assessment','path','activity','stats','mistakes','account'];
-const tabOf = {home:'home', courses:'courses', subject:'courses', assessment:'courses', path:'path', activity:'path', stats:'stats', mistakes:'home', account:'account', auth:null};
-
-function go(s){
-  screens.forEach(x=>document.getElementById('scr-'+x).classList.toggle('on', x===s));
-  const tb = document.getElementById('tabbar');
-  tb.style.display = tabOf[s]===null ? 'none' : 'flex';
-  document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('active', t.dataset.t===tabOf[s]));
-  if(s==='path') renderTimeline();
-  if(s==='activity'){ qi=0; renderQuestion(); }
-  document.querySelector('#scr-'+s).scrollTop = 0;
+/* ============ STATS ============ */
+let statsScope='all';
+function rStats(v){
+  const scopes=[{id:'all',label:'Global'},...db.assessments.map(a=>({id:a.id,label:a.title.split('—')[0].trim()}))];
+  let html=`
+    <h2 class="title">Statistiques</h2><p class="sub">Calculées sur vos tentatives réelles</p>
+    <div class="seg">${scopes.map(s=>`<button class="${statsScope===s.id?'on':''}" onclick="statsScope='${s.id}';render()">${s.label}</button>`).join('')}</div>`;
+  const atts=statsScope==='all'?db.attempts:db.attempts.filter((x,i)=>i%2===0);
+  const a=statsScope!=='all'?A(statsScope):null;
+  const est=a?estimateGrade(a):(()=>{const m=db.attempts.length?Math.round(db.attempts.reduce((x,t)=>x+t.score,0)/db.attempts.length):0;return{est:Math.round(m/5)/2,lo:Math.max(0,Math.round(m/5-2.5)),hi:Math.min(20,Math.round((m/5+2)*2)/2),conf:'moyenne'}})();
+  const successRate=db.attempts.length?Math.round(db.attempts.reduce((x,t)=>x+t.score,0)/db.attempts.length):0;
+  const mastered=db.subjects.reduce((x,s)=>x+s.chapters.reduce((y,c)=>y+c.lessons.reduce((z,l)=>z+Math.min(l.notions,Math.round(l.notions*0.5)),0),0),0);
+  const total=db.subjects.reduce((x,s)=>x+s.chapters.reduce((y,c)=>y+c.lessons.reduce((z,l)=>z+l.notions,0),0),0);
+  const fragile=Math.round((total-mastered)*.6),todo=total-mastered-fragile;
+  html+=`
+    <div class="card static" style="text-align:center">
+      <div class="donut" style="background:conic-gradient(var(--success) 0 ${mastered/total*100}%,var(--warning) ${mastered/total*100}% ${(mastered+fragile)/total*100}%,var(--error) ${(mastered+fragile)/total*100}% 100%)"><span>${est.est}<small>/20 estimé</small></span></div>
+      <div class="p" style="margin-top:10px">Intervalle ${est.lo} – ${est.hi} · confiance <b style="color:var(--text)">${est.conf}</b></div>
+      <div class="p" style="font-style:italic;margin-top:4px">Une estimation, jamais une garantie.</div>
+      <div class="legend"><span><b style="background:var(--success)"></b>acquises ${mastered}</span><span><b style="background:var(--warning)"></b>fragiles ${fragile}</span><span><b style="background:var(--error)"></b>à travailler ${todo}</span></div>
+    </div>
+    <div class="stat-grid">
+      <div class="stat-box"><b style="color:var(--success)">${successRate}%</b><span>réussite</span></div>
+      <div class="stat-box"><b>${db.attempts.length}</b><span>tentatives</span></div>
+      <div class="stat-box"><b>${Math.floor(db.minutes/60)}h${db.minutes%60}</b><span>investies</span></div>
+    </div>
+    <div class="card static">
+      <div class="h4" style="margin-bottom:10px">Évolution de la note estimée</div>
+      ${lineChart(db.gradeHistory)}
+    </div>
+    <div class="card static">
+      <div class="h4" style="margin-bottom:10px">Assiduité — 21 derniers jours</div>
+      <div class="heat">${db.activityDays.map(d=>`<i class="${d>=3?'hi':d?'on':''}"></i>`).join('')}</div>
+      <div class="p" style="margin-top:10px">Série actuelle : <b style="color:var(--text)">${db.streak} jours</b> · moyenne ${(db.activityDays.filter(x=>x).length/21*7).toFixed(1)} sessions/sem.</div>
+    </div>
+    <div class="card static">
+      <div class="h4" style="margin-bottom:10px">Performances par chapitre</div>
+      <div class="cols">${db.subjects.slice(0,4).map((s,i)=>{const v=[88,62,80,44][i]||50+Math.floor(Math.random()*40);return`<div class="c" style="height:${v}%"><i style="height:100%;background:${v<50?'var(--error)':v<70?'var(--warning)':'var(--primary)'}"></i></div>`}).join('')}</div>
+      <div class="p" style="margin-top:10px">${db.subjects.slice(0,4).map(s=>s.name).join(' · ')}</div>
+    </div>
+    <div class="card static">
+      <div class="h4" style="margin-bottom:10px">Détail par notion</div>
+      <table class="tbl"><tr><th>Notion</th><th>Réussite</th><th>Essais</th><th>Prochaine rév.</th></tr>
+      ${notionRows()}</table>
+    </div>
+    <div class="card static">
+      <div class="h4" style="margin-bottom:10px">Historique des sessions</div>
+      ${db.sessions.map(s=>`<div class="row" style="padding:8px 0;border-bottom:1px solid var(--surface2)">
+        <div class="grow"><div class="h4" style="font-size:13px">${s.a}</div><div class="p" style="margin:0">${s.t}</div></div>
+        <span class="chip ${s.s>=80?'green':s.s>=60?'amber':'red'}">${s.s}%</span></div>`).join('')}
+    </div>`;
+  v.innerHTML=html;
+}
+function lineChart(data){
+  const w=280,h=90,min=8,max=Math.max(18,...data)+1;
+  const pts=data.map((d,i)=>`${10+i*(w-20)/(data.length-1)},${h-8-(d-min)/(max-min)*(h-20)}`).join(' ');
+  const last=data[data.length-1];
+  return`<svg viewBox="0 0 ${w} ${h}" style="width:100%">
+    <line x1="0" y1="${h-8}" x2="${w}" y2="${h-8}" stroke="#E2E8F0"/>
+    <polyline points="${pts}" fill="none" stroke="#2563EB" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+    ${data.map((d,i)=>`<circle cx="${10+i*(w-20)/(data.length-1)}" cy="${h-8-(d-min)/(max-min)*(h-20)}" r="3" fill="#2563EB"/>`).join('')}
+    <text x="${w-4}" y="${h-8-(last-min)/(max-min)*(h-20)-8}" text-anchor="end" font-size="11" font-weight="700" fill="#0F172A">${last}/20</text>
+  </svg>`;
+}
+function notionRows(){
+  const rows=[];
+  db.subjects.forEach(s=>s.chapters.forEach(c=>c.lessons.forEach(l=>{rows.push({n:l.title.split(' ').slice(0,3).join(' '),rate:40+Math.floor(Math.random()*58),tries:2+Math.floor(Math.random()*6),due:l.diff>5?'Aujourd.':'J+'+(1+Math.floor(Math.random()*5))})})));
+  return rows.slice(0,6).map(r=>`<tr><td>${r.n}</td><td><b style="color:${r.rate>=75?'var(--success)':r.rate>=50?'var(--warning)':'var(--error)'}">${r.rate}%</b></td><td>${r.tries}</td><td>${r.due}</td></tr>`).join('');
 }
 
-let toastTimer;
-function toast(msg){
-  const t = document.getElementById('toast');
-  t.textContent = msg; t.classList.add('show');
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(()=>t.classList.remove('show'), 2600);
+/* ============ ERREURS ============ */
+function rMistakes(v){
+  const order={0:'red',1:'amber',2:'green'};
+  v.innerHTML=`
+    <button class="back" onclick="go('home')">← Accueil</button>
+    <h2 class="title">Mes erreurs</h2><p class="sub">Une erreur disparaît après 3 validations autonomes</p>
+    ${db.errors.filter(e=>e.valid<3).sort((a,b)=>b.n-a.n).map(e=>`
+      <div class="card static" style="border-left:3px solid var(--${order[Math.min(2,e.valid)]})">
+        <div class="row"><div class="grow"><div class="h4">${e.t}</div>
+          <div class="p">${e.n} occurrence${e.n>1?'s':''} · type : <b style="color:var(--text)">${e.type}</b></div></div>
+          <span class="chip ${order[Math.min(2,e.valid)]}">${e.valid}/3</span></div>
+        <button class="btn sm ghost" style="margin-top:10px" onclick="validateError('${e.id}')">Réviser cette erreur</button>
+      </div>`).join('')||'<div class="empty"><b>Aucune erreur en cours 🎉</b>Continuez comme ça !</div>'}
+    <button class="btn" onclick="toast('Exercices de remédiation générés depuis vos erreurs récurrentes')">Réviser mes erreurs</button>`;
+}
+function validateError(id){
+  const e=db.errors.find(x=>x.id===id);
+  e.valid++;db.xp+=e.valid>=3?20:5;
+  if(e.valid>=3){toast('Erreur résolue ✓ +20 XP — elle reste consultable dans l\'historique');db.errors=db.errors.filter(x=>x.id!==id)}
+  else toast('Validation enregistrée ('+e.valid+'/3) +5 XP — il en faut 3 pour résoudre');
+  save();render();
+}
+
+/* ============ COMPTE ============ */
+function rAccount(v){
+  const xpL=levelFromXp(db.xp);
+  const b=db.badges;
+  v.innerHTML=`
+    <h2 class="title">Compte</h2><p class="sub">Élève · objectif ${db.assessments[0]?.target||16} de moyenne</p>
+    <div class="card static"><div class="row"><div class="dot" style="background:var(--midnight)">E</div>
+      <div class="grow"><div class="h3">Mon profil</div><div class="p">Modifier nom, avatar, objectifs scolaires</div></div>
+      <button class="btn sm ghost" onclick="toast('Édition du profil')">Éditer</button></div></div>
+    <div class="card static">
+      <div class="xp"><div class="xp-ico">${xpL.l}</div>
+        <div class="grow"><div class="h3">Niveau ${xpL.l} — ${db.xp} XP</div>
+        <div class="bar"><i style="width:${xpL.into/xpL.need*100}%;background:var(--accent)"></i></div>
+        <div class="p" style="margin-top:4px">${xpL.need-xpL.into} XP avant le niveau ${xpL.l+1}</div></div></div>
+    </div>
+    <div class="card static">
+      <div class="h4" style="margin-bottom:10px">Succès</div>
+      <div class="badge-g">
+        <div class="badge-i ${db.streak>=7?'':'locked'}">🔥<small>Série 7j</small></div>
+        <div class="badge-i ${masteredCount()>=10?'':'locked'}">🧠<small>10 notions</small></div>
+        <div class="badge-i ${db.xp>=1000?'':'locked'}">⭐<small>1000 XP</small></div>
+        <div class="badge-i ${b.firstPath?'':'locked'}">🗺️<small>1er parcours</small></div>
+        <div class="badge-i ${b.zeroErr?'':'locked'}">✨<small>Zéro erreur</small></div>
+      </div>
+    </div>
+    <div class="section-label">Abonnement</div>
+    <div class="card static" style="border:1.5px solid var(--primary)"><div class="row">
+      <div class="grow"><div class="h3">Plus — 2,99 €/mois</div><div class="p">Parcours illimités · stats détaillées · erreurs avancées</div></div>
+      <span class="chip blue">Actuel</span></div></div>
+    <div class="card" onclick="showPlans()"><div class="row"><div class="grow"><div class="h3">Gérer mon abonnement</div><div class="p">Free · Plus · Premium — via l'App Store / Play Store</div></div><span class="chip violet">Voir</span></div></div>
+    <div class="section-label">Préférences</div>
+    <div class="card static"><div class="row"><div class="grow"><div class="h3">Notifications</div><div class="p">Sessions planifiées, révisions espacées</div></div>
+      <div class="toggle on" onclick="this.classList.toggle('on');toast('Préférences de notification mises à jour')"></div></div></div>
+    <div class="card static"><div class="row"><div class="grow"><div class="h3">Rappels de contrôle</div><div class="p">3 jours avant chaque évaluation</div></div>
+      <div class="toggle on" onclick="this.classList.toggle('on');toast('Préférences mises à jour')"></div></div></div>
+    <div class="card" onclick="toast('Historique complet : '+db.sessions.length+' sessions · '+db.attempts.length+' tentatives')"><div class="h3">Historique & progression</div></div>
+    <div class="section-label">Données & confidentialité</div>
+    <div class="card" onclick="toast('Export RGPD : vos données seront envoyées par email (démo)')"><div class="h3">Exporter mes données</div></div>
+    <div class="card" onclick="toast('Suppression complète — action irréversible, confirmation requise')"><div class="h3" style="color:var(--error)">Supprimer mes données</div></div>
+    <button class="btn ghost" onclick="go('auth');toast('Déconnecté')">Se déconnecter</button>`;
+}
+function masteredCount(){return db.assessments.reduce((x,a)=>x+a.nodes.filter(n=>n.status==='done'&&n.score>=85).length,0)}
+function showPlans(){
+  modal(`<h3>Choisir un plan</h3>
+    <div class="card static" style="box-shadow:none"><div class="row"><div class="grow"><div class="h4">Free — 0 €</div><div class="p">3 matières · parcours limités · stats de base</div></div><button class="btn sm ghost" onclick="toast('Vous ne pouvez pas rétrograder pendant un abonnement actif')">—</button></div></div>
+    <div class="card static" style="box-shadow:none;border:1.5px solid var(--primary)"><div class="row"><div class="grow"><div class="h4">Plus — 2,99 €/mois</div><div class="p">Votre plan actuel</div></div><span class="chip blue">Actuel</span></div></div>
+    <div class="card static" style="box-shadow:none"><div class="row"><div class="grow"><div class="h4">Premium — 7,99 €/mois</div><div class="p">IA étendue · analytics avancés · simulations</div></div><button class="btn sm" onclick="closeModal();toast('Achat intégré — la validation passe par l\'App Store / Play Store (jamais simulée)')">Choisir</button></div></div>
+    <p class="p" style="text-align:center;margin-top:6px">Consentement parental requis pour les mineurs. Paiement géré par le store, jamais simulé.</p>`);
 }
 
 go('auth');
