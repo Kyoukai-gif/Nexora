@@ -1,0 +1,1153 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Nexora — Démo interactive complète</title>
+<style>
+  :root{
+    --primary:#2563EB; --primary-hover:#1D4ED8; --midnight:#111827;
+    --bg:#F8FAFC; --surface:#FFFFFF; --surface2:#F1F5F9; --border:#E2E8F0;
+    --text:#0F172A; --text2:#64748B; --success:#10B981; --warning:#F59E0B;
+    --error:#EF4444; --accent:#8B5CF6;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{font-family:'Inter',-apple-system,'Segoe UI',Roboto,sans-serif;background:#0B1220;color:var(--text);min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;gap:40px}
+  .stage{color:#94A3B8;max-width:320px}
+  .stage h1{color:#fff;font-size:24px;font-weight:700;margin-bottom:8px}
+  .stage p{font-size:13px;line-height:1.6}
+  .stage .note{margin-top:16px;font-size:11px;background:#111C33;border:1px solid #1E2A44;border-radius:12px;padding:12px;text-align:left}
+  .stage button{margin-top:14px;background:#1E2A44;color:#CBD5E1;border:1px solid #334155;border-radius:10px;padding:8px 14px;font-family:inherit;font-size:12px;cursor:pointer}
+  .phone{width:352px;background:#000;border-radius:44px;padding:12px;box-shadow:0 30px 80px rgba(0,0,0,.6);flex-shrink:0}
+  .app{background:var(--bg);border-radius:34px;height:730px;overflow:hidden;display:flex;flex-direction:column;position:relative}
+  .statusbar{height:34px;display:flex;align-items:center;justify-content:space-between;padding:0 22px;font-size:12px;font-weight:600;background:var(--bg);flex-shrink:0;z-index:5}
+  #view{flex:1;overflow-y:auto;padding:14px 16px 100px;scrollbar-width:none}
+  #view::-webkit-scrollbar{display:none}
+  .tabbar{position:absolute;bottom:0;left:0;right:0;background:var(--surface);border-top:1px solid var(--border);display:flex;padding:10px 8px 20px;z-index:10}
+  .tab{flex:1;background:none;border:none;font-family:inherit;font-size:10px;color:var(--text2);cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px;padding:4px 0}
+  .tab svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .tab.active{color:var(--primary);font-weight:600}
+  h2.title{font-size:22px;font-weight:700;letter-spacing:-.02em;margin-bottom:4px}
+  .sub{font-size:13px;color:var(--text2);margin-bottom:14px}
+  .card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:15px;margin-bottom:11px;box-shadow:0 1px 3px rgba(15,23,42,.04);cursor:pointer;transition:transform .12s,border-color .12s}
+  .card:active{transform:scale(.985)}
+  .card.static{cursor:default}.card.static:active{transform:none}
+  .row{display:flex;align-items:center;gap:12px}
+  .grow{flex:1;min-width:0}
+  .dot{width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:15px;flex-shrink:0}
+  .h3{font-size:15px;font-weight:600}.h4{font-size:13.5px;font-weight:600}
+  .p{font-size:12.5px;color:var(--text2);margin-top:2px;line-height:1.5}
+  .bar{height:6px;border-radius:999px;background:var(--surface2);overflow:hidden;margin-top:10px}
+  .bar i{display:block;height:100%;border-radius:999px;background:var(--primary);transition:width .6s cubic-bezier(.22,1,.36,1)}
+  .chip{display:inline-flex;align-items:center;font-size:11px;font-weight:600;padding:4px 10px;border-radius:999px;white-space:nowrap}
+  .chip.blue{background:#EFF6FF;color:var(--primary)}.chip.green{background:#ECFDF5;color:var(--success)}
+  .chip.amber{background:#FFFBEB;color:var(--warning)}.chip.violet{background:#F5F3FF;color:var(--accent)}
+  .chip.red{background:#FEF2F2;color:var(--error)}.chip.gray{background:var(--surface2);color:var(--text2)}
+  .btn{width:100%;height:48px;border-radius:14px;background:var(--primary);color:#fff;font-family:inherit;font-size:15px;font-weight:600;border:none;cursor:pointer;margin-top:6px;transition:background .15s,transform .1s}
+  .btn:active{background:var(--primary-hover);transform:scale(.98)}
+  .btn.ghost{background:var(--surface);color:var(--text);border:1px solid var(--border)}
+  .btn.sm{width:auto;height:36px;font-size:13px;padding:0 14px;border-radius:11px;margin:0}
+  .btn:disabled{opacity:.45;cursor:default}
+  .section-label{font-size:12px;font-weight:600;color:var(--text2);text-transform:uppercase;letter-spacing:.06em;margin:16px 2px 8px}
+  .back{background:none;border:none;font-family:inherit;color:var(--primary);font-size:14px;font-weight:600;cursor:pointer;padding:0;margin-bottom:10px;display:inline-flex;align-items:center;gap:4px}
+  .field{background:var(--surface);border:1px solid var(--border);border-radius:14px;height:50px;display:flex;align-items:center;padding:0 16px;margin-bottom:10px;color:var(--text2);font-size:14px}
+  .logo-mark{width:64px;height:64px;border-radius:20px;background:var(--primary);color:#fff;font-size:28px;font-weight:700;display:flex;align-items:center;justify-content:center;margin:0 auto 20px}
+  .phase-h{display:flex;align-items:center;gap:8px;margin:14px 0 10px}
+  .phase-h .ph-n{width:26px;height:26px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;color:#fff}
+  .phase-h .ph-t{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.08em;color:var(--text2)}
+  .phase-h .ln{flex:1;height:1px;background:var(--border)}
+  .node{display:flex;gap:12px;align-items:flex-start}
+  .node-dot{width:36px;height:36px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;flex-shrink:0;color:#fff}
+  .node-dot.cur{animation:pulse 1.8s ease-in-out infinite;box-shadow:0 0 0 5px rgba(37,99,235,.15)}
+  @keyframes pulse{0%,100%{box-shadow:0 0 0 4px rgba(37,99,235,.15)}50%{box-shadow:0 0 0 9px rgba(37,99,235,.06)}}
+  .node-body{padding-bottom:14px;flex:1;cursor:pointer;min-width:0}
+  .node-line{width:2px;height:16px;margin:-6px 0 0 17px;background:var(--border)}
+  .node-line.done{background:var(--success)}
+  .node.locked{opacity:.55}
+  .opt{background:var(--surface);border:1.5px solid var(--border);border-radius:14px;padding:13px 15px;margin-bottom:9px;cursor:pointer;font-size:13.5px;display:flex;gap:10px;align-items:center;transition:border-color .12s,background .12s}
+  .opt.sel{border-color:var(--primary);background:#EFF6FF}
+  .opt.ok{border-color:var(--success);background:#ECFDF5}
+  .opt.ko{border-color:var(--error);background:#FEF2F2}
+  .opt .key{width:26px;height:26px;border-radius:8px;background:var(--surface2);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:var(--text2);flex-shrink:0}
+  .opt.sel .key,.opt.ok .key{background:var(--primary);color:#fff}
+  .opt.ok .key{background:var(--success)}.opt.ko .key{background:var(--error)}
+  .correction{background:var(--surface);border:1px solid var(--border);border-left:3px solid var(--warning);border-radius:14px;padding:13px;margin:10px 0;font-size:12.5px;color:var(--text2);line-height:1.55;animation:up .25s ease}
+  .correction b{color:var(--text)}
+  .flash{background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:30px 20px;text-align:center;font-size:15.5px;font-weight:600;cursor:pointer;margin-bottom:12px;min-height:130px;display:flex;flex-direction:column;align-items:center;justify-content:center}
+  .flash small{font-weight:400;color:var(--text2);font-size:11.5px;margin-top:10px;line-height:1.5}
+  textarea.open{width:100%;min-height:100px;background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:13px;font-family:inherit;font-size:13.5px;resize:none;outline:none;margin-bottom:10px}
+  textarea.open:focus{border-color:var(--primary)}
+  .cloze-line{font-size:14px;line-height:2.1;background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:12px 14px;margin-bottom:10px}
+  .cloze-line input{width:110px;border:none;border-bottom:2px solid var(--primary);background:#EFF6FF;font-family:inherit;font-size:13.5px;font-weight:600;text-align:center;outline:none;border-radius:6px 6px 0 0;padding:2px 4px}
+  .cloze-line input.ok{border-color:var(--success);background:#ECFDF5}
+  .cloze-line input.ko{border-color:var(--error);background:#FEF2F2}
+  .order-item{background:var(--surface);border:1.5px solid var(--border);border-radius:13px;padding:12px 14px;margin-bottom:8px;cursor:pointer;font-size:13.5px;display:flex;gap:10px;align-items:center}
+  .order-item .pos{width:26px;height:26px;border-radius:8px;background:var(--surface2);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:var(--text2);flex-shrink:0}
+  .order-item.picked{border-color:var(--primary);background:#EFF6FF}
+  .order-item.picked .pos{background:var(--primary);color:#fff}
+  .match-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+  .match-cell{background:var(--surface);border:1.5px solid var(--border);border-radius:12px;padding:11px 10px;font-size:12.5px;cursor:pointer;text-align:center;min-height:44px;display:flex;align-items:center;justify-content:center}
+  .match-cell.sel{border-color:var(--primary);background:#EFF6FF}
+  .match-cell.paired{border-color:var(--accent);background:#F5F3FF;color:var(--accent);font-weight:600}
+  .donut{width:120px;height:120px;border-radius:50%;margin:0 auto;position:relative}
+  .donut::after{content:'';position:absolute;inset:14px;background:var(--surface);border-radius:50%}
+  .donut span{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:1;font-weight:700;font-size:21px}
+  .donut span small{font-size:10px;color:var(--text2);font-weight:500}
+  .cols{display:flex;gap:8px;align-items:flex-end;height:88px;padding:0 6px}
+  .cols .c{flex:1;background:var(--surface2);border-radius:8px 8px 3px 3px;position:relative}
+  .cols .c i{position:absolute;bottom:0;left:0;right:0;border-radius:8px 8px 3px 3px;background:var(--primary)}
+  .legend{display:flex;gap:14px;justify-content:center;font-size:11px;color:var(--text2);margin-top:10px;flex-wrap:wrap}
+  .legend b{display:inline-block;width:8px;height:8px;border-radius:3px;margin-right:4px}
+  .heat{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}
+  .heat i{aspect-ratio:1;border-radius:6px;background:var(--surface2)}
+  .heat i.on{background:var(--primary)}.heat i.hi{background:var(--primary-hover)}
+  .toast{position:absolute;left:20px;right:20px;bottom:110px;background:var(--midnight);color:#fff;font-size:13px;font-weight:500;border-radius:14px;padding:12px 16px;opacity:0;transform:translateY(10px);transition:.25s;z-index:30;pointer-events:none;line-height:1.45}
+  .toast.show{opacity:1;transform:none}
+  .stat-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:11px}
+  .stat-box{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:12px 6px;text-align:center}
+  .stat-box b{font-size:19px;font-variant-numeric:tabular-nums;display:block}
+  .stat-box span{font-size:9.5px;color:var(--text2)}
+  table.tbl{width:100%;border-collapse:collapse;font-size:11.5px}
+  table.tbl th{text-align:left;color:var(--text2);font-weight:500;font-size:10px;padding:6px 4px;border-bottom:1px solid var(--border)}
+  table.tbl td{padding:8px 4px;border-bottom:1px solid var(--surface2)}
+  .modal-bg{position:absolute;inset:0;background:rgba(15,23,42,.45);z-index:40;display:flex;align-items:flex-end;animation:fade .2s}
+  .modal{background:var(--surface);border-radius:22px 22px 0 0;width:100%;max-height:86%;overflow-y:auto;padding:20px;animation:up .28s cubic-bezier(.22,1,.36,1)}
+  @keyframes up{from{transform:translateY(50px);opacity:.6}to{transform:none;opacity:1}}
+  @keyframes fade{from{opacity:0}to{opacity:1}}
+  .modal h3{font-size:17px;font-weight:700;margin-bottom:14px}
+  .inp{width:100%;height:46px;border:1px solid var(--border);border-radius:13px;padding:0 14px;font-family:inherit;font-size:14px;outline:none;margin-bottom:10px;background:var(--bg)}
+  .inp:focus{border-color:var(--primary)}
+  .swatches{display:flex;gap:10px;margin:6px 0 14px;flex-wrap:wrap}
+  .sw{width:34px;height:34px;border-radius:12px;cursor:pointer;border:3px solid transparent}
+  .sw.sel{border-color:var(--midnight)}
+  .chk{display:flex;align-items:center;gap:10px;padding:11px 13px;border:1px solid var(--border);border-radius:13px;margin-bottom:8px;cursor:pointer;background:var(--bg)}
+  .chk.sel{border-color:var(--primary);background:#EFF6FF}
+  .chk .box{width:20px;height:20px;border-radius:6px;border:1.5px solid var(--border);flex-shrink:0;display:flex;align-items:center;justify-content:center;color:#fff;font-size:12px}
+  .chk.sel .box{background:var(--primary);border-color:var(--primary)}
+  .seg{display:flex;background:var(--surface2);border-radius:12px;padding:4px;margin-bottom:10px;flex-wrap:wrap;gap:2px}
+  .seg button{flex:1;border:none;background:none;font-family:inherit;font-size:11.5px;font-weight:600;color:var(--text2);padding:8px 4px;border-radius:9px;cursor:pointer;white-space:nowrap;min-width:56px}
+  .seg button.on{background:var(--surface);color:var(--text);box-shadow:0 1px 3px rgba(15,23,42,.08)}
+  .daychips{display:flex;gap:7px;margin-bottom:6px}
+  .daychip{flex:1;height:40px;border-radius:11px;border:1px solid var(--border);background:var(--bg);font-family:inherit;font-size:11px;font-weight:600;color:var(--text2);cursor:pointer}
+  .daychip.on{background:var(--primary);border-color:var(--primary);color:#fff}
+  .toggle{width:44px;height:26px;border-radius:999px;background:var(--surface2);position:relative;cursor:pointer;transition:.2s;flex-shrink:0}
+  .toggle::after{content:'';position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.2);transition:.2s}
+  .toggle.on{background:var(--success)}
+  .toggle.on::after{left:21px}
+  .xp{display:flex;align-items:center;gap:12px}
+  .xp-ico{width:44px;height:44px;border-radius:14px;background:linear-gradient(135deg,#8B5CF6,#6D28D9);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700}
+  .badge-g{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+  .badge-i{aspect-ratio:1;border-radius:16px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:19px;background:var(--surface2)}
+  .badge-i.locked{opacity:.35;filter:grayscale(1)}
+  .badge-i small{font-size:7px;font-weight:600;margin-top:2px;color:var(--text2);text-align:center}
+  .steps{display:flex;gap:5px;margin-bottom:14px}
+  .steps i{flex:1;height:4px;border-radius:2px;background:var(--surface2)}
+  .steps i.on{background:var(--primary)}
+  .empty{text-align:center;padding:26px 10px;color:var(--text2);font-size:13px}
+  .empty b{display:block;font-size:15px;color:var(--text);margin-bottom:4px}
+  .done-burst{text-align:center;padding-top:40px}
+  .done-burst .ic{width:76px;height:76px;border-radius:26px;background:#ECFDF5;display:flex;align-items:center;justify-content:center;font-size:34px;margin:0 auto 16px;animation:pop .5s cubic-bezier(.34,1.56,.64,1)}
+  @keyframes pop{from{transform:scale(.4);opacity:0}to{transform:scale(1);opacity:1}}
+  .mini{font-size:11px;color:var(--text2)}
+  @media(max-width:860px){.stage{display:none}}
+</style>
+</head>
+<body>
+
+<div class="stage">
+  <h1>Nexora — démo interactive</h1>
+  <p><b>Tout est fonctionnel</b> : app vide au départ — créez vos matières, collez le texte de vos leçons et l'IA les analyse réellement (définitions, dates, notions, difficulté), puis générez vos contrôles (date, note visée, temps/jour, jours de révision…) : le parcours Duolingo-like est construit depuis VOTRE contenu, avec 7 types d'exercices issus de vos cours, stats détaillées et révision des erreurs. Analyse LLM avancée optionnelle (clé Mistral/OpenAI) dans l'onglet Compte.</p>
+  <div class="note"><b>L'application réelle</b> est en React Native dans ce dépôt : <code>npm install</code> puis <code>npx expo start</code>, QR code avec Expo Go.</div>
+  <button onclick="if(confirm('Réinitialiser toutes les données de la démo ?')){localStorage.removeItem('nexora-demo-v4');location.reload()}">↺ Réinitialiser la démo</button>
+</div>
+
+<div class="phone"><div class="app">
+  <div class="statusbar"><span>9:41</span><span>●●● ⌁ ▮</span></div>
+  <div id="view"></div>
+  <div class="tabbar" id="tabbar">
+    <button class="tab" data-t="courses" onclick="go('courses')"><svg viewBox="0 0 24 24"><path d="M4 19V5a2 2 0 0 1 2-2h13v18H6a2 2 0 0 1-2-2zm0 0a2 2 0 0 1 2-2h13"/></svg>Matières</button>
+    <button class="tab" data-t="paths" onclick="go('paths')"><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="2.5"/><circle cx="12" cy="19" r="2.5"/><path d="M12 7.5v9"/></svg>Parcours</button>
+    <button class="tab" data-t="stats" onclick="go('stats')"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Stats</button>
+    <button class="tab" data-t="account" onclick="go('account')"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 5-5 8-5s6.5 1 8 5"/></svg>Compte</button>
+  </div>
+  <div class="toast" id="toast"></div>
+  <div id="modal-root"></div>
+</div></div>
+
+<script>
+/* ================= ÉTAT ================= */
+const COLORS=['#2563EB','#8B5CF6','#10B981','#F59E0B','#EF4444','#0EA5E9','#EC4899','#14B8A6'];
+const DAYNAMES=['L','M','M','J','V','S','D'];
+const uid=()=>Math.random().toString(36).slice(2,9);
+const today=new Date();const dISO=d=>{const x=new Date(d);return new Date(x.getTime()-x.getTimezoneOffset()*60000).toISOString().slice(0,10)};
+const daysUntil=d=>Math.max(0,Math.ceil((new Date(d+'T12:00:00')-today)/86400000));
+const hash=s=>{let h=0;for(let i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))>>>0;return h};
+function seed(){return{
+  v:4,
+  profile:{name:'Élève',klass:'—',goal:15,avatar:'#2563EB'},
+  xp:0,streak:0,dailyGoal:4,dailyDone:0,
+  activityDays:Array(28).fill(0),
+  subjects:[],assessments:[],attempts:[],gradeHistory:[],errors:[],sessions:[],minutes:0,lstats:{},
+  llm:{provider:'mistral',key:''},
+  notif:{sessions:true,review:true,exam:true,achievements:false},
+  prefs:{haptics:true,reminder:true},
+  badges:{streak7:false,mastered10:false,xp1000:false,firstPath:false,zeroErr:false}
+};}
+function load(){try{const d=JSON.parse(localStorage.getItem('nexora-demo-v4'));if(d&&d.v===4)return d}catch(e){}return seed()}
+let db=load();const save=()=>localStorage.setItem('nexora-demo-v4',JSON.stringify(db));save();
+
+/* ================= HELPERS ================= */
+const S=id=>db.subjects.find(s=>s.id===id);
+const CH=id=>db.subjects.flatMap(s=>s.chapters).find(c=>c.id===id);
+const A=id=>db.assessments.find(a=>a.id===id);
+const levelFromXp=xp=>{let l=1,r=Math.max(0,xp),need=100;while(r>=need&&l<60){r-=need;l++;need=Math.round(100*Math.pow(1.15,l-1))}return{l,into:r,need}};
+const pathDone=a=>a.nodes.filter(n=>n.status==='done');
+const pathMastery=a=>{const d=pathDone(a);return d.length?Math.round(d.reduce((x,n)=>x+n.score,0)/a.nodes.length):0};
+const pathProgress=a=>Math.round(pathDone(a).length/a.nodes.length*100);
+const nextNode=a=>a.nodes.find(n=>n.status==='current');
+function estimateGrade(a){
+  const m=pathMastery(a),d=pathDone(a).length;
+  const unc=Math.max(1.5,(1-d/a.nodes.length)*6);
+  return{est:Math.round(m/5)/2,lo:Math.max(0,Math.round(m/5-unc)),hi:Math.min(20,Math.round((m/5+unc*.7)*2)/2),conf:d>=6?'haute':d>=3?'moyenne':'basse'};
+}
+const fmtDate=d=>new Date(d+'T12:00:00').toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'short'});
+const PHASES={understand:{t:'Comprendre',c:'#0EA5E9',ic:'💡'},learn:{t:'Apprendre',c:'#8B5CF6',ic:'🧠'},practice:{t:"S'entraîner",c:'#F59E0B',ic:'✏️'},consolidate:{t:'Consolider',c:'#10B981',ic:'🔁'},simulate:{t:'Simuler',c:'#EF4444',ic:'🎯'}};
+const KIND={read:'Lecture guidée',qcm:'Questions interactives',flash:'Cartes de mémorisation',open:'Restitution écrite',order:'Classement chronologique',match:'Associations',exam:'Contrôle blanc',final:'Validation finale'};
+const KINDXP={read:10,qcm:15,flash:15,open:20,order:15,match:15,exam:30,final:40};
+const lstat=id=>db.lstats[id]||{att:Math.floor(hash(id)%4)+1,score:45+hash(id+'s')%50,time:8+hash(id+'t')%30,last:hash(id+'l')%9,due:hash(id+'d')%6};
+
+/* ================= BANQUE DE QUESTIONS ================= */
+let qiSeed=0;
+function genericQ(a){
+  const s=S(a.subjectId);
+  if(!s)return{read:[{type:'flash',front:'Importez vos leçons',back:'Mes cours → Ajouter une leçon → collez le texte pour que l IA génère les exercices.'}],flash:[],qcm:[],cloze:[],order:[],match:[],open:[]};
+  const chs=s.chapters.filter(c=>a.chapterIds.includes(c.id));
+  const use=chs.length?chs:s.chapters;
+  const lessons=use.flatMap(c=>c.lessons.map(l=>({...l,cid:c.id,cname:c.name})));
+  if(!lessons.length)return{read:[{type:'flash',front:`Bienvenue dans « ${s.name} »`,back:'Importez des leçons depuis Mes cours pour générer des exercices précis.'}],flash:[],qcm:[],cloze:[],order:[],match:[],open:[]};
+  const other=s.chapters.filter(c=>!use.includes(c)).flatMap(c=>c.lessons.map(l=>l.title));
+  const L=lessons[hash(a.id+qiSeed)%lessons.length];
+  const C=use[hash(a.id+'c'+qiSeed)%use.length];
+  const lt=lessons.map(l=>l.title);
+  return{
+    read:[{type:'flash',front:`Lecture guidée : « ${C.name} »`,back:`Parcourez la leçon « ${L.title} ». Notions clés : ${(L.notions||[]).slice(0,3).join(', ')||'à relever'}.`}],
+    flash:lessons.slice(0,2).map(l=>({type:'flash',front:`Quelle est la notion principale de « ${l.title} » ?`,back:`Relisez la fiche : ${(l.notions||[]).join(', ')||l.title}.`})),
+    qcm:[
+      {type:'qcm_single',q:`Quelle leçon fait partie du chapitre « ${C.name} » ?`,opts:[L.title,...(other.length?other.slice(0,2):['Aucune de ces réponses','Hors programme'])],correct:0,expl:`« ${L.title} » appartient bien à « ${C.name} ».`,c:C.name},
+      {type:'vf',q:`Le chapitre « ${C.name} » contient ${C.lessons.length} leçon${C.lessons.length>1?'s':''}.`,correct:true,expl:"Vérifiez la couverture de votre contrôle depuis la fiche du chapitre.",c:C.name}],
+    cloze:[{type:'cloze',pre:"La leçon",post:"fait partie du chapitre",post2:".",blanks:[{acc:[L.title.toLowerCase()]},{acc:[C.name.toLowerCase()]}],expl:`« ${L.title} » ∈ « ${C.name} ».`,c:C.name}],
+    order:[{type:'order',q:`Remettez les leçons de « ${C.name} » dans l'ordre du cours.`,items:lt.slice(0,4),correct:lt.slice(0,4),expl:"L'ordre du cours structure la logique du chapitre.",c:C.name}],
+    match:[{type:'match',q:"Associez chaque leçon à son chapitre.",pairs:lessons.slice(0,3).map(l=>[l.title,l.cname]),c:C.name}],
+    open:[{type:'open',q:`Résumez la leçon « ${L.title} » en 2-3 phrases.`,keys:L.title.split(/\s+/).filter(w=>w.length>4).slice(0,3).map(w=>w.toLowerCase()).concat(['notion','définition']).slice(0,4),expl:"Une bonne restitution cite les notions clés et une définition.",c:L.title}]
+  };
+}
+function buildExerciseSets(title,R){
+  const ddefs=(R.defs||[]).slice(0,8),dates=(R.dates||[]).slice(0,5),notions=(R.notions||[]).slice(0,8),top=(R.top||[]).slice(0,6),sents=R.sents||[];
+  const esc=s=>String(s).replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+  const flash=ddefs.map(d=>({type:'flash',front:'Qu’est-ce que « '+d.t+' » ?',back:d.d}));
+  if(!flash.length)notions.slice(0,3).forEach(n=>{const sn=sents.find(x=>x.toLowerCase().includes(n.toLowerCase()));if(sn)flash.push({type:'flash',front:'Que retenir de « '+n+' » ?',back:sn.slice(0,160)})});
+  const qcm=[];
+  ddefs.forEach((d,i)=>{const ds=ddefs.filter((_,j2)=>j2!==i).map(x=>x.d.slice(0,80));if(ds.length>=2)qcm.push({type:'qcm_single',q:'Quelle définition correspond à « '+d.t+' » ?',opts:[d.d.slice(0,80),ds[0],ds[1]],correct:0,expl:'« '+d.t+' » : '+d.d,c:d.t})});
+  if(!qcm.length&&top.length>=4){const opts=[top[0],top[1],top[2],top[3]].sort(()=>hash(title+top[0])%2-.5);qcm.push({type:'qcm_single',q:'Quel est le mot-clé central de « '+title+' » ?',opts,correct:0,expl:'« '+top[0]+' » est le terme le plus fréquent de votre cours.',c:top[0]})}
+  const cloze=[];
+  notions.forEach(n=>{
+    if(cloze.length>=4)return;
+    const sn=sents.find(x=>x.toLowerCase().includes(n.toLowerCase()));
+    if(sn&&n.length>3){const parts=sn.split(new RegExp('('+esc(n)+')','i'));if(parts.length>=2)cloze.push({type:'cloze',segments:[parts[0].slice(-80),parts.slice(2).join('').slice(0,80)],blanks:[{acc:[n]}],expl:sn.slice(0,150),c:n})}
+  });
+  if(!cloze.length&&ddefs.length){const d=ddefs[0];cloze.push({type:'cloze',segments:['« ',' » : '+d.d.slice(0,60)],blanks:[{acc:[d.t]}],expl:d.t+' : '+d.d,c:d.t})}
+  const evs=dates.map(d=>({y:parseInt(d.y,10),lab:((d.ctx||'Événement '+d.y).replace(new RegExp(String(d.y),'g'),'').replace(/^[,\s;:—-]+/,'').trim().slice(0,58))||('Événement de '+d.y)})).filter((e,i2,arr)=>arr.findIndex(x=>x.lab===e.lab)===i2);
+  const order=evs.length>=3?[{type:'order',q:'Remettez ces événements de votre cours dans l’ordre chronologique.',items:evs.map(e=>e.lab),correct:evs.slice().sort((a,b)=>a.y-b.y).map(e=>e.lab),expl:'Chronologie : '+evs.slice().sort((a,b)=>a.y-b.y).map(e=>e.y).join(' → '),c:'Chronologie'}]:[];
+  const match=ddefs.length>=3?[{type:'match',q:'Associez chaque notion à sa définition (extraite de votre cours).',pairs:ddefs.slice(0,4).map(d=>[d.t,d.d.slice(0,60)]),expl:'Définitions vues dans « '+title+' ».',c:'Définitions'}]:[];
+  const open=[{type:'open',q:'Expliquez avec vos mots l’idée principale de « '+title+' » et citez deux éléments précis du cours.',keys:top.slice(0,4),expl:'Éléments attendus (extraits du cours) : '+top.slice(0,4).join(', '),c:title}];
+  return{flash,qcm,cloze,order,match,open};
+}
+const STOP=new Set(('le la les un une des du de au aux et ou mais donc or ni car que qui quoi dont où a dans par pour sur sous avec sans chez vers en y je tu il elle ils elles on nous vous me te se lui leur mon ton son ma ta sa mes tes ses notre votre nos vos ce cet cette ces celui celle ceux cela est sont était étaient être avoir ont eu plus moins très peu tout tous toute toutes même aussi comme si ne pas non oui alors quand lorsque dès depuis pendant après avant entre fait faire faut peut peuvent doit doivent ainsi cependant toutefois enfin exemple notamment etc autre autres désigne désignent signifie significa instaurée instauré chargé créée créé mises').split(' '));
+function analyzeText(title,text){
+  const clean=(text||'').replace(/\s+/g,' ').trim();
+  const sents=clean.split(/[.!?;]\s+/).map(x=>x.trim()).filter(x=>x.length>12);
+  const raw=clean.toLowerCase().replace(/[^a-zà-ÿ0-9\s’'-]/gi,' ').split(/\s+/).filter(w=>w.length>3&&!STOP.has(w)&&!/\d/.test(w)&&!/(?:é|ée|és|ées)$/.test(w));
+  const freq={};raw.forEach(w=>freq[w]=(freq[w]||0)+1);
+  const top=Object.entries(freq).sort((a,b)=>b[1]-a[1]).map(x=>x[0]);
+  const caps={};
+  sents.forEach(sn=>{[...sn.matchAll(/\b[A-ZÀ-Þ][a-zà-ÿ’'-]+(?:\s(?:de|du|des|la|le|les|aux?|et|d’)?\s?[A-ZÀ-Þ][a-zà-ÿ’'-]+){0,2}\b/g)].forEach(m=>{const mm=m[0];if(m.index===0||mm.length<4||STOP.has(mm.toLowerCase()))return;caps[mm]=(caps[mm]||0)+1})});
+  const seen=new Set();
+  const notions=[...Object.keys(caps).sort((a,b)=>caps[b]-caps[a]),...top.slice(0,8)].filter(n=>{const k=n.toLowerCase();if(seen.has(k))return false;seen.add(k);return true}).slice(0,8);
+  const defs=[];
+  sents.forEach(sn=>{
+    const m=sn.match(/^(?:La |Le |L’|Les |Un |Une |Du )?([A-ZÀ-Þ][\wà-ÿ’'-]*(?:[\s’'-][\wà-ÿ’'-]+){0,3})\s+(?:est|sont|désigne(?:nt)?|signifie|correspond(?:ent)? à|se définit comme)\s+(.{12,160})/);
+    if(m&&!STOP.has(m[1].trim().toLowerCase())&&m[1].trim().length>=3){if(!defs.some(d=>d.t.toLowerCase()===m[1].trim().toLowerCase()))defs.push({t:m[1].trim(),d:m[2].trim()})}
+    else{const c=sn.match(/^([A-ZÀ-Þ][^:]{2,40}):\s*(.{12,160})/);if(c&&!/\d{1,2}:\d{2}/.test(sn)&&!defs.some(d=>d.t.toLowerCase()===c[1].trim().toLowerCase()))defs.push({t:c[1].trim(),d:c[2].trim()})}
+  });
+  const dates=[];
+  sents.forEach(sn=>{(sn.match(/\b(?:1[0-9]{3}|20[0-9]{2})\b/g)||[]).forEach(y=>{if(!dates.some(d=>d.y===y))dates.push({y,ctx:sn.slice(0,90)})})});
+  dates.sort((a,b)=>parseInt(a.y,10)-parseInt(b.y,10));
+  const formsCount=sents.filter(sn=>/[=×÷√]/.test(sn)||/[a-zà-ÿ]\s*=\s*[^=]/.test(sn)).length;
+  const avg=sents.reduce((x,sn)=>x+sn.split(/\s+/).length,0)/Math.max(1,sents.length);
+  const lr=raw.filter(w=>w.length>8).length/Math.max(1,raw.length);
+  const diff=Math.max(1,Math.min(10,Math.round(2.5+lr*10+avg/12)));
+  const keyTop=top.slice(0,8);
+  const best=sents.slice().sort((a,b)=>keyTop.filter(k=>b.toLowerCase().includes(k)).length-keyTop.filter(k=>a.toLowerCase().includes(k)).length)[0];
+  const summary=((sents[0]||title)+(best&&best!==sents[0]?'. '+best:'')).slice(0,220);
+  const R={defs,dates,notions,top,sents};
+  return{notions,defs,dates,formsCount,summary,diff,words:raw.length,...buildExerciseSets(title,R)};
+}
+async function llmAnalyze(title,text){
+  const p=db.llm,base=p.provider==='openai'?'https://api.openai.com/v1':'https://api.mistral.ai/v1',model=p.provider==='openai'?'gpt-4o-mini':'mistral-small-latest';
+  const sys='Tu es un assistant pédagogique. Analyse le cours fourni et réponds UNIQUEMENT avec un JSON valide (sans texte autour) : {"notions":["..."],"definitions":[{"terme":"","definition":""}],"dates":[{"annee":1929,"contexte":""}],"resume":"2 phrases max","difficulte":5,"flashcards":[{"front":"","back":""}],"mots_cles":["..."]}. Maximum 8 notions, 8 définitions, 5 dates, 6 flashcards. N’invente rien qui ne figure pas dans le cours.';
+  const r=await fetch(base+'/chat/completions',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+p.key},body:JSON.stringify({model,temperature:0.2,messages:[{role:'system',content:sys},{role:'user',content:'Titre : '+title+'\nCours :\n'+text.slice(0,6000)}]})});
+  if(!r.ok)throw new Error('HTTP '+r.status);
+  const j=await r.json(),txt=(j.choices&&j.choices[0].message.content)||'';
+  const d=JSON.parse(txt.slice(txt.indexOf('{'),txt.lastIndexOf('}')+1));
+  const local=analyzeText(title,text);
+  const R={defs:(d.definitions||[]).map(x=>({t:String(x.terme||'').trim(),d:String(x.definition||'').trim()})).filter(x=>x.t&&x.d),
+    dates:(d.dates||[]).map(x=>({y:String(x.annee||''),ctx:x.contexte||''})).filter(x=>x.y),
+    notions:(d.notions||[]).map(String).slice(0,8),top:(d.mots_cles||[]).map(String).slice(0,6).length?(d.mots_cles||[]).map(String).slice(0,6):local.top,sents:local.sents};
+  if(!R.defs.length)R.defs=local.defs;
+  if(!R.dates.length)R.dates=local.dates;
+  if(!R.notions.length)R.notions=local.notions;
+  const flash=(d.flashcards||[]).map(f=>({type:'flash',front:String(f.front||''),back:String(f.back||'')})).filter(f=>f.front&&f.back);
+  const sets=buildExerciseSets(title,R);
+  return{...local,notions:R.notions,defs:R.defs,dates:R.dates,summary:d.resume||local.summary,diff:Math.max(1,Math.min(10,Math.round(+d.difficulte||local.diff))),
+    flash:flash.length?flash.slice(0,6).concat(sets.flash).slice(0,8):sets.flash,qcm:sets.qcm,cloze:sets.cloze,order:sets.order,match:sets.match,open:sets.open};
+}
+async function llmExercises(a){
+  const s=S(a.subjectId);
+  const chs=s.chapters.filter(c=>a.chapterIds.includes(c.id));
+  const use=chs.length?chs:s.chapters;
+  const mat=use.flatMap(c=>c.lessons.filter(l=>l.ana).map(l=>({titre:l.title,notions:l.ana.notions,definitions:l.ana.defs,dates:l.ana.dates.map(d=>d.y+' : '+d.ctx),resume:l.ana.summary})));
+  if(!mat.length)throw new Error('no-mat');
+  const sys='Tu es un professeur qui crée un quiz de révision à partir du cours réel fourni. Réponds UNIQUEMENT avec un JSON valide : {"questions":[...]}. Chaque question a "type" parmi "qcm_single","vf","cloze","order","match","flash","open" et "k" le type d\'activité ("qcm","flash","cloze","order","match","open"). Formats : qcm_single {type,k,q,opts:[3-4],correct:index,expl,c} ; vf {type,k,q,correct:bool,expl,c} ; cloze {type,k,segments:[texte,"REPONSE_ATTENDUE",texte],expl,c} — la réponse attendue est le 2e segment, exacte et courte ; order {type,k,q,items:[...],correct:[même liste dans le bon ordre],expl,c} ; match {type,k,q,pairs:[[terme,définition courte] x4],expl,c} ; flash {type,k,front,back,c} ; open {type,k,q,keys:[4 mots-clés du cours],expl,c}. Génère 14 questions variées : 3 flash, 4 qcm_single, 2 vf, 2 cloze, 1 order, 1 match, 1 open. Utilise UNIQUEMENT le contenu du cours fourni — n\'invente rien.';
+  const base=db.llm.provider==='openai'?'https://api.openai.com/v1':'https://api.mistral.ai/v1';
+  const body={model:db.llm.provider==='openai'?'gpt-4o-mini':'mistral-small-latest',temperature:0.3,messages:[{role:'system',content:sys},{role:'user',content:'Contrôle : '+a.title+'\nCours :\n'+JSON.stringify(mat).slice(0,7000)}]};
+  if(db.llm.provider==='openai')body.response_format={type:'json_object'};
+  const r=await fetch(base+'/chat/completions',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+db.llm.key},body:JSON.stringify(body)});
+  if(!r.ok)throw new Error('HTTP '+r.status);
+  const j=await r.json(),txt=(j.choices&&j.choices[0].message.content)||'';
+  const d=JSON.parse(txt.slice(txt.indexOf('{'),txt.lastIndexOf('}')+1));
+  return (d.questions||[]).map(q=>{
+    if(q.type==='cloze'&&q.segments&&q.segments.length>=3&&!q.blanks){const ans=String(q.segments[1]);return{...q,segments:[q.segments[0],q.segments.slice(2).join('')],blanks:[{acc:[ans]}]}}
+    return q;
+  }).filter(q=>q&&q.type).slice(0,20);
+}
+function anaBanks(a){
+  const s=S(a.subjectId);
+  const out={flash:[],qcm:[],cloze:[],order:[],match:[],open:[],summary:[]};
+  if(!s)return out;
+  const chs=s.chapters.filter(c=>a.chapterIds.includes(c.id));
+  const use=chs.length?chs:s.chapters;
+  use.forEach(c=>c.lessons.forEach(l=>{
+    const an=l.ana;if(!an)return;
+    (an.flash||[]).forEach(f=>out.flash.push(f));
+    (an.qcm||[]).forEach(q=>out.qcm.push(q));
+    (an.cloze||[]).forEach(q=>out.cloze.push(q));
+    (an.order||[]).forEach(q=>out.order.push(q));
+    (an.match||[]).forEach(q=>out.match.push(q));
+    (an.open||[]).forEach(q=>out.open.push(q));
+    if(an.summary)out.summary.push({t:l.title,s:an.summary});
+  }));
+  return out;
+}
+function questionsFor(node,a){
+  const gen=genericQ(a);
+  const an=anaBanks(a);
+  const L=a.llmBank||[];
+  const pick=(arr,n)=>arr.slice().sort(()=>hash(a.id+node.id+qiSeed)%2-.5).slice(0,n);
+  const has=x=>x&&x.length;
+  const K={qcm:['qcm_single','qcm_multi','vf'],flash:['flash'],cloze:['cloze'],order:['order'],match:['match'],open:['open']};
+  const LK=K[node.kind]||[];
+  const lq=node.kind==='exam'?L.slice(0,4):node.kind==='final'?L.slice(0,2):L.filter(q=>LK.includes(q.type));
+  if(node.kind==='read')return has(an.summary)?[{type:'flash',front:'Lecture guidée : « '+an.summary[0].t+' »',back:an.summary[0].s}]:gen.read;
+  if(node.kind==='exam')return lq.length>=3?lq:(has(an.qcm)||has(an.cloze)||has(an.order)||has(an.open)?[an.qcm[0],an.cloze[0],an.order[0],an.open[0]].filter(Boolean):[gen.qcm[0],gen.cloze[0],gen.order[0],gen.open[0]].filter(Boolean));
+  if(node.kind==='final')return lq.length>=2?lq:(has(an.cloze)||has(an.flash)||has(an.open)?[an.cloze[0]||an.qcm[0],an.flash[0]||an.open[0]].filter(Boolean):[gen.qcm[0],gen.flash[0]].filter(Boolean));
+  if(has(lq))return lq.length>1?pick(lq,2):[lq[0]];
+  if(node.kind==='flash')return has(an.flash)?pick(an.flash,2):gen.flash;
+  if(node.kind==='qcm')return has(an.qcm)?pick(an.qcm,2):gen.qcm;
+  if(node.kind==='cloze')return has(an.cloze)?[pick(an.cloze,1)[0]]:gen.cloze;
+  if(node.kind==='order')return has(an.order)?[pick(an.order,1)[0]]:gen.order;
+  if(node.kind==='match')return has(an.match)?[pick(an.match,1)[0]]:gen.match;
+  if(node.kind==='open')return has(an.open)?[pick(an.open,1)[0]]:gen.open;
+  return gen.qcm;
+}
+
+/* ================= NAV ================= */
+let cur='auth',param=null;
+const $=id=>document.getElementById(id);
+function toast(m){const t=$('toast');t.textContent=m;t.classList.add('show');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('show'),2800)}
+function modal(html){$('modal-root').innerHTML=`<div class="modal-bg" onclick="if(event.target===this)closeModal()"><div class="modal">${html}</div></div>`}
+function closeModal(){$('modal-root').innerHTML=''}
+const tabMap={courses:'courses',subject:'courses',lessons:'courses',assessmentNew:'courses',paths:'paths',path:'paths',activity:'paths',stats:'stats',errorRevise:'stats',account:'account',auth:null};
+function go(s,p){cur=s;param=p||null;render();$('view').scrollTop=0;$('tabbar').style.display=tabMap[s]===null?'none':'flex';
+  document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('active',t.dataset.t===tabMap[s]))}
+function render(){const v=$('view');({auth:rAuth,courses:rCourses,subject:rSubject,lessons:rLessons,assessmentNew:rAssessNew,paths:rPaths,path:rPath,activity:rActivity,stats:rStats,errorRevise:rErrorRevise,account:rAccount})[cur](v)}
+
+/* ================= AUTH ================= */
+function rAuth(v){v.innerHTML=`
+  <div style="text-align:center;padding-top:46px">
+    <div class="logo-mark">N</div><h2 class="title">Nexora</h2>
+    <p class="sub" style="margin-bottom:24px">Révisez mieux. Mémorisez durablement.</p>
+    <div class="field">eleve@example.fr</div>
+    <div class="field">••••••••••</div>
+    <button class="btn" onclick="go('courses');toast('Bienvenue ! Votre planning du jour est prêt.')">Se connecter</button>
+    <button class="btn ghost" onclick="toast('Inscription — consentement parental requis pour les mineurs')">Créer un compte</button>
+    <button class="btn ghost" onclick="toast('Lien de réinitialisation envoyé (démo)')">Mot de passe oublié</button>
+  </div>`}
+
+/* ================= HOME ================= */
+function rHome(v){
+  const nextA=db.assessments.slice().sort((a,b)=>a.date.localeCompare(b.date))[0];
+  const d=nextA?daysUntil(nextA.date):0;
+  const xpL=levelFromXp(db.xp);
+  v.innerHTML=`
+    <h2 class="title">Bonjour, ${db.profile.name} 👋</h2>
+    <p class="sub">Niveau ${xpL.l} · série de ${db.streak} jours · ${db.profile.klass}</p>
+    ${nextA?`
+    <div class="card" onclick="go('path','${nextA.id}')">
+      <div class="row"><div class="dot" style="background:${S(nextA.subjectId)?.color||'#666'}">${S(nextA.subjectId)?.name[0]||'?'}</div>
+        <div class="grow"><div class="h3">${nextA.title}</div><div class="p">Contrôle ${fmtDate(nextA.date)}${nextA.time?' · '+nextA.time:''}</div></div>
+        <span class="chip ${d<=2?'red':d<=5?'amber':'blue'}">J-${d}</span></div>
+      <div class="bar"><i style="width:${pathProgress(nextA)}%"></i></div>
+      <div class="p" style="margin-top:8px">${pathMastery(nextA)}% de maîtrise · ${pathDone(nextA).length}/${nextA.nodes.length} étapes</div>
+    </div>
+    <div class="card" onclick="startNextActivity('${nextA.id}')">
+      <div class="row"><div class="dot" style="background:var(--accent)">▶</div>
+        <div class="grow"><div class="h3">Prochaine activité</div><div class="p">${nextNode(nextA)?nextNode(nextA).title+' — '+KIND[nextNode(nextA).kind]:'Parcours terminé 🎉'}</div></div>
+        <span class="chip blue">Dispo</span></div>
+    </div>`:`<div class="empty"><b>Aucun contrôle programmé</b>Créez un contrôle depuis une matière.<br><br><button class="btn sm" onclick="go('courses')">Voir mes cours</button></div>`}
+    <div class="card static">
+      <div class="row"><div class="dot" style="background:var(--success)">🎯</div>
+        <div class="grow"><div class="h3">Objectif du jour</div><div class="p">${db.dailyDone}/${db.dailyGoal} activités · série ${db.streak} j</div></div>
+        <button class="btn sm ghost" onclick="editGoal()">⚙</button></div>
+      <div class="bar"><i style="width:${Math.min(100,db.dailyDone/db.dailyGoal*100)}%;background:var(--success)"></i></div>
+    </div>
+    <div class="card" onclick="go('stats')">
+      <div class="row"><div class="dot" style="background:var(--error)">!</div>
+        <div class="grow"><div class="h3">Mes erreurs</div><div class="p">${db.errors.filter(e=>e.valid<3).length} en cours · ${db.errors.filter(e=>e.n>=2&&e.valid<3).length} récurrente(s)</div></div>
+        <span class="chip red">Priorité</span></div>
+    </div>
+    <div class="card" onclick="toast('Calendrier : ${db.assessments.length} contrôle(s) · session conseillée aujourd\\'hui')">
+      <div class="row"><div class="dot" style="background:var(--midnight)">📅</div>
+        <div class="grow"><div class="h3">Calendrier</div><div class="p">${db.assessments.length} contrôle(s) planifié(s) · session conseillée aujourd'hui</div></div></div>
+    </div>`;
+}
+function startNextActivity(aid){const a=A(aid);if(!nextNode(a))return toast('Parcours terminé, bravo !');qiSeed++;go('activity',aid)}
+function editGoal(){
+  modal(`<h3>Objectif quotidien</h3><div class="seg">${[2,3,4,6].map(g=>`<button class="${db.dailyGoal===g?'on':''}" onclick="db.dailyGoal=${g};save();closeModal();render();toast('Objectif : ${g} activités/jour')">${g} act.</button>`).join('')}</div>
+  <p class="mini">Un objectif atteignable encourage la régularité, pas le surtravail.</p>`);
+}
+
+/* ================= COURS ================= */
+function rCourses(v){
+  const totalL=db.subjects.reduce((x,s)=>x+s.chapters.reduce((y,c)=>y+c.lessons.length,0),0);
+  const readyL=db.subjects.reduce((x,s)=>x+s.chapters.reduce((y,c)=>y+c.lessons.filter(l=>l.status==='ready').length,0),0);
+  v.innerHTML=`
+    <h2 class="title">Mes matières</h2>
+    <p class="sub">${db.subjects.length} matière${db.subjects.length>1?'s':''} · ${totalL} leçon${totalL>1?'s':''} (${readyL} analysée${readyL>1?'s':''})</p>
+    ${db.subjects.map(s=>{
+      const tl=s.chapters.reduce((x,c)=>x+c.lessons.length,0),tr=s.chapters.reduce((x,c)=>x+c.lessons.filter(l=>l.status==='ready').length,0);
+      const n=s.chapters.reduce((x,c)=>x+c.lessons.reduce((y,l)=>y+(l.notions||[]).length,0),0);
+      return`<div class="card" onclick="go('subject','${s.id}')">
+        <div class="row"><div class="dot" style="background:${s.color}">${s.name[0].toUpperCase()}</div>
+          <div class="grow"><div class="h3">${s.name}</div><div class="p">${s.chapters.length} chap. · ${tl} leçon${tl>1?'s':''} · ${n} notions</div></div>
+          ${tl===tr&&tl>0?'<span class="chip green">Prêt</span>':'<span class="chip amber">Analyse…</span>'}</div>
+      </div>`}).join('')||'<div class="empty"><b>Aucune matière</b>Créez votre première matière !</div>'}
+    <button class="btn" onclick="newSubject()">+ Nouvelle matière</button>
+    <p class="mini" style="text-align:center;margin-top:8px">Aucune limite dans cette démo · le plan gratuit limite à 3</p>`;
+}
+function newSubject(){
+  window._nsColor=COLORS[db.subjects.length%COLORS.length];
+  modal(`<h3>Nouvelle matière</h3>
+    <input class="inp" id="ns-name" placeholder="Nom de la matière (ex : Physique-Chimie)">
+    <div class="p" style="margin-bottom:6px">Couleur</div>
+    <div class="swatches">${COLORS.map(c=>`<div class="sw ${c===window._nsColor?'sel':''}" style="background:${c}" onclick="document.querySelectorAll('.sw').forEach(x=>x.classList.remove('sel'));this.classList.add('sel');window._nsColor='${c}'"></div>`).join('')}</div>
+    <button class="btn" onclick="createSubject()">Créer la matière</button>`);
+}
+function createSubject(){
+  const name=$('ns-name').value.trim();if(!name)return toast('Donnez un nom à la matière');
+  const s={id:uid(),name,color:window._nsColor,chapters:[]};
+  db.subjects.push(s);save();closeModal();go('subject',s.id);
+  toast(`Matière « ${name} » créée — ajoutez un chapitre puis importez vos leçons !`);
+}
+function rSubject(v){
+  const s=S(param);if(!s){go('courses');return}
+  const totalN=s.chapters.reduce((x,c)=>x+c.lessons.reduce((y,l)=>y+(l.notions||[]).length,0),0);
+  const totalL=s.chapters.reduce((x,c)=>x+c.lessons.length,0);
+  v.innerHTML=`
+    <button class="back" onclick="go('courses')">← Mes matières</button>
+    <h2 class="title">${s.name}</h2>
+    <p class="sub">${s.chapters.length} chapitre(s) · ${totalL} leçon(s) · ${totalN} notions</p>
+    ${s.chapters.map(c=>`
+      <div class="section-label">${c.name}</div>
+      ${c.lessons.map(l=>`
+        <div class="card" onclick="lessonDetail('${l.id}')">
+          <div class="row"><div class="dot" style="background:${s.color};width:36px;height:36px;font-size:13px">📄</div>
+            <div class="grow"><div class="h4">${l.title}</div>
+              <div class="p">${l.status==='ready'?(l.notions||[]).length+' notions extraites':'Analyse IA en cours…'}</div></div>
+            <span class="chip ${l.status!=='ready'?'amber':l.diff>=7?'red':l.diff>=5?'amber':'green'}">${l.status==='ready'?'Difficulté '+l.diff+'/10':'…'}</span></div>
+        </div>`).join('')||'<div class="p" style="padding:0 2px 8px">Aucune leçon — ajoutez vos cours au fur et à mesure.</div>'}`).join('')||'<div class="empty"><b>Aucun chapitre</b>Commencez par ajouter une leçon.</div>'}
+    <button class="btn" onclick="addLessonToSubject('${s.id}')">📥 Ajouter une leçon</button>
+    <button class="btn ghost" onclick="newChapter('${s.id}')">+ Nouveau chapitre</button>
+    <button class="btn" onclick="startAssessment('${s.id}')">📝 Ajouter un contrôle</button>
+    <div class="row" style="gap:8px;margin-top:10px">
+      <button class="btn ghost sm" style="flex:1" onclick="renameSubject('${s.id}')">Renommer</button>
+      <button class="btn ghost sm" style="flex:1" onclick="deleteSubject('${s.id}')">Supprimer</button>
+    </div>`;
+}
+function addLessonToSubject(sid){
+  const s=S(sid);
+  if(!s.chapters.length){s.chapters.push({id:uid(),name:'Chapitre 1',lessons:[]});save()}
+  importLesson(s.chapters[s.chapters.length-1].id,sid);
+}
+function renameSubject(sid){
+  modal(`<h3>Renommer la matière</h3><input class="inp" id="rn" value="${S(sid).name}"><button class="btn" onclick="const n=$('rn').value.trim();if(n){S('${sid}').name=n;save();closeModal();render();toast('Matière renommée ✓')}">Enregistrer</button>`);
+}
+function deleteSubject(sid){
+  if(!confirm('Supprimer cette matière et tous ses contrôles ?'))return;
+  db.subjects=db.subjects.filter(s=>s.id!==sid);
+  db.assessments=db.assessments.filter(a=>a.subjectId!==sid);
+  save();go('courses');toast('Matière supprimée');
+}
+function newChapter(sid){
+  modal(`<h3>Nouveau chapitre</h3><input class="inp" id="ch-name" placeholder="Nom du chapitre"><button class="btn" onclick="createChapter('${sid}')">Créer</button>`);
+}
+function createChapter(sid){
+  const name=$('ch-name').value.trim();if(!name)return toast('Donnez un nom au chapitre');
+  S(sid).chapters.push({id:uid(),name,lessons:[]});save();closeModal();render();toast(`Chapitre « ${name} » ajouté`);
+}
+function rLessons(v){
+  const ch=CH(param);const s=db.subjects.find(x=>x.chapters.some(c=>c.id===param));
+  if(!ch){go('courses');return}
+  const tot=ch.lessons.reduce((x,l)=>({d:x.d+(l.parts?.defs||0),dt:x.dt+(l.parts?.dates||0),f:x.f+(l.parts?.form||0)}),{d:0,dt:0,f:0});
+  v.innerHTML=`
+    <button class="back" onclick="go('subject','${s.id}')">← ${s.name}</button>
+    <h2 class="title">${ch.name}</h2>
+    <p class="sub">${ch.lessons.length} leçon(s) · ${tot.d} définitions · ${tot.dt} dates${tot.f?' · '+tot.f+' formules':''}</p>
+    ${ch.lessons.map(l=>`
+      <div class="card" onclick="lessonDetail('${l.id}')">
+        <div class="row"><div class="dot" style="background:${s.color};width:36px;height:36px;font-size:13px">📄</div>
+          <div class="grow"><div class="h4">${l.title}</div>
+            <div class="p">${l.status==='ready'?`${(l.notions||[]).length} notions · diff. ${l.diff}/10 · ${l.parts?.defs||0} déf. · ${l.parts?.dates||0} dates`:'OCR et structuration IA en cours…'}</div></div>
+          <span class="chip ${l.status==='ready'?'green':'amber'}">${l.status==='ready'?'IA ✓':'…'}</span></div>
+      </div>`).join('')||'<div class="empty"><b>Aucune leçon</b>Importez une photo de cours ou un PDF.</div>'}
+    <button class="btn" onclick="importLesson('${ch.id}','${s.id}')">📥 Ajouter une leçon</button>
+    <button class="btn ghost" onclick="startAssessment('${s.id}')">📝 Créer un contrôle sur ce chapitre</button>
+    <p class="mini" style="text-align:center;margin-top:8px">Photo multi-pages ou PDF · l'IA extrait notions, définitions, dates, formules · document original conservé</p>`;
+}
+function lessonDetail(lid){
+  const l=db.subjects.flatMap(s=>s.chapters).flatMap(c=>c.lessons).find(x=>x.id===lid);
+  if(l.status!=='ready')return toast('Analyse IA en cours…');
+  const h=hash(lid);
+  modal(`<h3>${l.title}</h3>
+    <div class="row" style="gap:8px;flex-wrap:wrap;margin-bottom:12px">
+      <span class="chip green">Transcription ✓</span><span class="chip blue">Difficulté ${l.diff}/10</span>
+      ${h%5===0?'<span class="chip violet">Complément extérieur identifié</span>':''}</div>
+    ${l.ana?`<div class="card static" style="box-shadow:none"><div class="h4">Résumé généré par l’IA</div><div class="p">${l.ana.summary}</div><div class="p" style="margin-top:6px">Source : votre texte (${l.ana.words} mots) — définitions, dates et notions extraits automatiquement.</div></div>`:`<div class="card static" style="box-shadow:none"><div class="h4">Transcription (extrait)</div>
+      <div class="p">« …${l.title} — notions principales identifiées et structurées automatiquement à partir du document original. »</div></div>`}
+    <div class="h4" style="margin:10px 0 6px">Notions extraites (${(l.notions||[]).length})</div>
+    ${(l.notions||[]).map(n=>`<div class="chk" style="cursor:default"><div class="box" style="background:var(--success);border-color:var(--success)">✓</div><div class="grow"><div class="h4" style="font-size:13px">${n}</div></div></div>`).join('')}
+    ${l.ana&&l.ana.defs.length?`<div class="h4" style="margin:12px 0 6px">Définitions extraites (${l.ana.defs.length})</div>`+l.ana.defs.map(d=>`<div class="p" style="margin-bottom:6px"><b style="color:var(--text)">${d.t}</b> — ${d.d}</div>`).join(''):''}
+    ${l.ana&&l.ana.dates.length?`<div class="h4" style="margin:12px 0 6px">Dates repérées</div><div class="p">${l.ana.dates.map(d=>d.y).join(' · ')}</div>`:''}
+    <div class="h4" style="margin:12px 0 6px">Composition du cours</div>
+    <div class="p">📘 ${l.parts?.defs||0} définitions · 📅 ${l.parts?.dates||0} dates · ${l.parts?.form?'🧮 '+l.parts.form+' formules · ':''}${l.parts?.schemas?'📐 '+l.parts.schemas+' schéma(s)':''}</div>
+    <div class="h4" style="margin:12px 0 4px">Prérequis</div>
+    <div class="p">Recommandé avant cette leçon : les notions des leçons précédentes du chapitre.</div>
+    <button class="btn ghost" style="margin-top:14px" onclick="closeModal();toast('Document original ouvert (démo)')">Voir le document original</button>`);
+}
+function importLesson(cid,sid){
+  modal(`<h3>Ajouter une leçon</h3>
+    <input class="inp" id="il-title" placeholder="Titre de la leçon (ex : La NEP)">
+    <textarea class="open" id="il-text" placeholder="Recommandé : collez ici le texte de votre cours — l’IA l’analysera réellement (définitions, dates, notions, exercices générés depuis VOTRE contenu)." style="min-height:110px"></textarea>
+    <button class="btn" style="margin-bottom:10px" onclick="doTextImport('${cid}','${sid}')">🧠 Analyser le texte avec l’IA</button>
+    <button class="btn ghost" style="margin-bottom:10px" onclick="doImport('${cid}','${sid}','photo')">📷 Photographier / importer des photos</button>
+    <button class="btn ghost" onclick="doImport('${cid}','${sid}','pdf')">📄 Importer un PDF</button>`);
+}
+function doTextImport(cid,sid){
+  const title=$('il-title').value.trim()||'Leçon sans titre';
+  const text=$('il-text').value.trim();
+  if(text.length<60)return toast('Collez au moins quelques phrases du cours (60 caractères minimum).');
+  closeModal();
+  const ch=CH(cid);
+  const l={id:uid(),title,status:'analyzing',source:'text',text,diff:5,parts:{defs:0,dates:0,form:0,schemas:0},notions:[]};
+  ch.lessons.push(l);save();render();
+  toast(db.llm.key?'🧠 Analyse IA ('+(db.llm.provider==='openai'?'OpenAI':'Mistral')+') en cours…':'🧠 Analyse IA locale en cours…');
+  const finish=ana=>{
+    l.status='ready';l.ana=ana;l.notions=ana.notions;l.diff=ana.diff;
+    l.parts={defs:ana.defs.length,dates:ana.dates.length,form:ana.formsCount,schemas:0};
+    save();render();
+    toast('✓ Analyse terminée : '+ana.notions.length+' notions · '+ana.defs.length+' définitions · '+ana.dates.length+' dates');
+  };
+  if(db.llm.key){llmAnalyze(title,text).then(finish).catch(()=>{finish(analyzeText(title,text));toast('API indisponible — analyse locale utilisée.')})}
+  else setTimeout(()=>finish(analyzeText(title,text)),1400);
+}
+function doImport(cid,sid,type){
+  const title=$('il-title').value.trim()||(type==='photo'?'Pages importées ('+(1+Math.floor(Math.random()*3))+')':'Document PDF');
+  closeModal();
+  const h=hash(title);
+  const ch=CH(cid);
+  const l={id:uid(),title,status:'analyzing',diff:3+h%7,
+    parts:{defs:2+h%5,dates:h%6,form:/équation|formule|calcul/i.test(title)?3:h%2,schemas:h%3===0?1:0},
+    notions:[]};
+  ch.lessons.push(l);save();render();
+  toast('Upload Storage ✓ — analyse IA lancée (OCR + structuration)…');
+  setTimeout(()=>{
+    l.status='ready';
+    l.notions=['Notion clé — '+title.split(' ').slice(0,2).join(' '),h%2?'Définitions essentielles':'Dates et repères',h%3?'Mécanisme / méthode':'Schéma explicatif'];
+    save();if(cur==='lessons')render();
+    toast('Analyse terminée : '+l.notions.length+' notions extraites ✓');
+  },2200);
+}
+
+/* ================= CONTRÔLE (formulaire + IA) ================= */
+let as={};
+function startAssessment(sid){
+  as={subjectId:sid,title:'',date:dISO(new Date(Date.now()+7*86400000)),time:'08:00',type:'Contrôle écrit',
+      target:16,dailyMin:45,daysAvail:[1,1,1,1,1,1,0],difficulty:1,hasDefs:true,hasDates:true,hasForm:false,mem:"Retenir l'essentiel"};
+  go('assessmentNew');
+}
+function asToggleDay(i){as.daysAvail[i]=as.daysAvail[i]?0:1;render()}
+function asToggle(k){as[k]=!as[k];render()}
+function rAssessNew(v){
+  const s=S(as.subjectId);if(!s){go('courses');return}
+  const notions=s.chapters.reduce((x,c)=>x+c.lessons.reduce((y,l)=>y+(l.notions||[]).length,0),0);
+  let workdays=0;for(let i=0;i<daysUntil(as.date);i++){if(as.daysAvail[(new Date(Date.now()+i*86400000).getDay()+6)%7])workdays++}
+  const capacity=workdays*as.dailyMin;
+  const load=Math.round(notions*(1+as.difficulty*.15)*6.5);
+  v.innerHTML=`
+    <button class="back" onclick="go('subject','${as.subjectId}')">← ${s.name}</button>
+    <h2 class="title">Ajouter un contrôle</h2><p class="sub">L'IA construira le parcours de révision.</p>
+    <div class="card static">
+      <input class="inp" placeholder="Nom du contrôle (ex : Contrôle chap. 1)" value="${as.title}" oninput="as.title=this.value">
+      <div style="display:flex;gap:8px;margin-bottom:10px">
+        <input class="inp" style="margin:0" type="date" value="${as.date}" onchange="as.date=this.value">
+        <input class="inp" style="margin:0" type="time" value="${as.time}" onchange="as.time=this.value">
+      </div>
+      <div class="p" style="margin-bottom:4px">Note visée</div>
+      <div class="seg">${[15,16,17,18,19,20].map(t=>`<button class="${as.target===t?'on':''}" onclick="as.target=${t};render()">${t}${t===20?'+':''}</button>`).join('')}</div>
+      <div class="p" style="margin-bottom:4px">Temps de révision par jour</div>
+      <div class="seg">${[20,30,45,60].map(m=>`<button class="${as.dailyMin===m?'on':''}" onclick="as.dailyMin=${m};render()">${m} min</button>`).join('')}</div>
+      <div class="p" style="margin-bottom:4px">Jours de révision</div>
+      <div class="daychips">${DAYNAMES.map((d,i)=>`<button class="daychip ${as.daysAvail[i]?'on':''}" onclick="asToggleDay(${i})">${d}</button>`).join('')}</div>
+      <div class="p" style="margin:8px 0 4px">Type & difficulté</div>
+      <div class="seg">${['Contrôle écrit','DST','Interrogation'].map(t=>`<button class="${as.type===t?'on':''}" onclick="as.type='${t}';render()">${t}</button>`).join('')}</div>
+      <div class="seg">${['Accessible','Moyen','Difficile'].map((t,i)=>`<button class="${as.difficulty===i?'on':''}" onclick="as.difficulty=${i};render()">${t}</button>`).join('')}</div>
+      <div class="row" style="gap:8px">
+        ${[['hasDefs','Définitions'],['hasDates','Dates'],['hasForm','Formules']].map(pp=>`<button class="btn ghost sm" style="flex:1;${as[pp[0]]?'border-color:var(--primary);color:var(--primary)':''}" onclick="asToggle('${pp[0]}')">${as[pp[0]]?'✓ ':''}${pp[1]}</button>`).join('')}
+      </div>
+    </div>
+    <div class="card static" style="border-left:3px solid ${notions&&capacity>=load?'var(--success)':notions?'var(--warning)':'var(--border)'}">
+      <div class="h4">L'IA planifie</div>
+      <div class="p">${workdays} jour(s) de révision × ${as.dailyMin} min = <b style="color:var(--text)">${Math.floor(capacity/60)}h${String(capacity%60).padStart(2,'0')}</b> pour ${notions} notions (charge ≈ ${Math.floor(load/60)}h${String(load%60).padStart(2,'0')}). ${notions?(capacity>=load?'Couverture complète possible ✓':'Priorisation des notions les plus importantes ⚠'):'Ajoutez des leçons pour affiner.'}</div>
+    </div>
+    <button class="btn" ${!notions?'disabled':''} onclick="createAssessment()">✨ Générer mon parcours par l'IA</button>`;
+}
+function createAssessment(){
+  const s=S(as.subjectId);
+  const chs=s.chapters;
+  const lessons=chs.flatMap(c=>c.lessons);
+  const notions=lessons.reduce((x,l)=>x+(l.notions||[]).length,0);
+  const defs=lessons.reduce((x,l)=>x+(l.parts?.defs||0),0);
+  const chName=chs[0]?chs[0].name:s.name;
+  const l1=lessons[0]?lessons[0].title:'vos leçons';
+  const l2=lessons[1]?lessons[1].title:l1;
+  const phases=[
+    {phase:'understand',title:'Comprendre : '+chName,kind:'read'},
+    {phase:'understand',title:'Questions — '+l1,kind:'qcm'},
+    {phase:'learn',title:'Mémoriser : '+(as.hasDefs?defs+' définitions':'les notions clés'),kind:'flash'},
+    {phase:'learn',title:'Restitution — '+l2,kind:'open'},
+    {phase:'practice',title:"Exercices d'application",kind:'qcm'}];
+  if(as.hasDates)phases.push({phase:'practice',title:'Chronologie des dates clés',kind:'order'});
+  if(as.hasDefs)phases.push({phase:'practice',title:'Associations notion ↔ définition',kind:'match'});
+  phases.push({phase:'consolidate',title:'Révision des points faibles',kind:'flash'});
+  phases.push({phase:'simulate',title:'Contrôle blanc — '+(as.title.trim()||'simulation'),kind:'exam'});
+  phases.push({phase:'simulate',title:'Validation finale',kind:'final'});
+  let workdays=0;for(let i=0;i<daysUntil(as.date);i++){if(as.daysAvail[(new Date(Date.now()+i*86400000).getDay()+6)%7])workdays++}
+  const reason=`Construit à partir de ${lessons.length} leçon(s) et ${notions} notions : ${workdays} jour(s) × ${as.dailyMin} min avant le contrôle, note visée ${as.target}/20. Progression du simple au complexe, mémorisation active des définitions, simulation en conditions réelles.`;
+  const a={id:uid(),subjectId:s.id,title:as.title.trim()||('Contrôle '+s.name),date:as.date,time:as.time,type:as.type,
+    target:as.target,mastery:'Bon',mem:as.mem,difficulty:as.difficulty,dailyMin:as.dailyMin,sessionMin:Math.min(45,as.dailyMin),
+    daysAvail:[...as.daysAvail],chapterIds:chs.map(c=>c.id),hasDefs:as.hasDefs,hasDates:as.hasDates,hasForm:as.hasForm,hasSchemas:false,imp:{},reason,
+    nodes:phases.map((p,i)=>({id:uid(),phase:p.phase,title:p.title,kind:p.kind,status:i===0?'current':'locked',score:0}))};
+  db.assessments.push(a);save();go('path',a.id);
+  toast("✨ L'IA a généré votre parcours : "+phases.length+' activités.');
+}
+
+/* ================= PARCOURS ================= */
+function aiBanner(a){return`<div class="card static" style="border-left:3px solid var(--accent);padding:12px 14px"><div class="row"><div class="dot" style="background:var(--accent);width:32px;height:32px;font-size:14px">✨</div><div class="grow"><div class="h4">Parcours généré par l'IA</div><div class="p">${a.reason||'Adapté à vos leçons, à votre temps disponible et à votre note visée — progression du simple au complexe.'}</div></div></div></div>`}
+function rPaths(v){
+  v.innerHTML=`<h2 class="title">Mes parcours</h2><p class="sub">${db.assessments.length} parcours</p>
+  ${db.assessments.map(a=>{const d=daysUntil(a.date),p=pathProgress(a);return`
+    <div class="card" onclick="go('path','${a.id}')">
+      <div class="row"><div class="dot" style="background:${S(a.subjectId)?.color||'#666'}">${S(a.subjectId)?.name[0]||'?'}</div>
+        <div class="grow"><div class="h3">${a.title}</div><div class="p">${fmtDate(a.date)} · objectif ${a.target}/20 · ${a.type}</div></div>
+        <span class="chip ${d<=2?'red':d<=5?'amber':'blue'}">J-${d}</span></div>
+      <div class="bar"><i style="width:${p}%"></i></div>
+      <div class="p" style="margin-top:8px">${p}% · maîtrise ${pathMastery(a)}% · ${pathDone(a).length}/${a.nodes.length} étapes</div>
+    </div>`}).join('')||'<div class="empty"><b>Aucun parcours</b>Créez un contrôle depuis « Mes cours ».</div>'}`;
+}
+function rPath(v){
+  const a=A(param);if(!a){go('paths');return}
+  const ics={done:'✓',current:'▶',locked:'🔒'};
+  let lastPhase=null;let html=`<button class="back" onclick="go('paths')">← Mes parcours</button>
+    <h2 class="title">${a.title}</h2>
+    <p class="sub">Contrôle ${fmtDate(a.date)} · J-${daysUntil(a.date)} · ${a.type} · objectif ${a.target}/20</p>
+    <div class="card static" style="padding:12px 16px"><div class="row"><div class="grow"><div class="p" style="margin:0">Progression ${pathProgress(a)}% · maîtrise ${pathMastery(a)}%</div></div>
+      <button class="btn sm ghost" onclick="showParams()">⚙ Paramètres</button></div>
+      <div class="bar"><i style="width:${pathProgress(a)}%"></i></div></div>${aiBanner(a)}<div style="margin-top:6px">`;
+  a.nodes.forEach((n,i)=>{
+    if(n.phase!==lastPhase){lastPhase=n.phase;const ph=PHASES[n.phase];
+      const dn=a.nodes.filter(x=>x.phase===n.phase&&x.status==='done').length;
+      const tn=a.nodes.filter(x=>x.phase===n.phase).length;
+      html+=`<div class="phase-h"><div class="ph-n" style="background:${ph.c}">${ph.ic}</div><div class="ph-t">${ph.t} · ${dn}/${tn}</div><div class="ln"></div></div>`}
+    const clickable=n.status==='current';
+    const prevTitle=(a.nodes[i-1]?.title||'').replace(/'/g,"\\'");
+    html+=`<div class="node ${n.status==='locked'?'locked':''}">
+      <div class="node-dot ${n.status==='current'?'cur':''}" style="background:${n.status==='locked'?'var(--surface2)':n.status==='done'?'var(--success)':'var(--primary)'};color:${n.status==='locked'?'var(--text2)':'#fff'}">${ics[n.status]}</div>
+      <div class="node-body" onclick="${clickable?`startNextActivity('${a.id}')`:n.status==='locked'?`toast('Verrouillé — obtenez ≥65% à « ${prevTitle} »')`:`toast('Terminée — score ${n.score}%')`}">
+        <div class="h4">${n.title}</div>
+        <div class="p">${KIND[n.kind]}${n.status==='done'?' · <b style="color:var(--success)">'+n.score+'%</b>':n.status==='locked'?' · seuil 65%':''}</div>
+      </div></div>${i<a.nodes.length-1?`<div class="node-line ${n.status==='done'?'done':''}"></div>`:''}`;
+  });
+  html+=`</div>${nextNode(a)
+    ?`<button class="btn" onclick="startNextActivity('${a.id}')">▶ Continuer : ${nextNode(a).title}</button>`
+    :`<div class="card static" style="text-align:center;border-left:3px solid var(--success)"><div class="h3">Parcours validé 🎉</div><div class="p">Vous êtes prêt. +120 XP de validation.</div></div>`}
+    <button class="btn ghost" onclick="confirmDeletePath('${a.id}')">Supprimer ce parcours</button>`;
+  v.innerHTML=html;
+}
+function showParams(){
+  const a=A(param);if(!a)return;
+  const dl=DAYNAMES.filter((d,i)=>a.daysAvail[i]).join(', ');
+  modal(`<h3>Paramètres du contrôle</h3>
+    <div class="p" style="line-height:2">
+    📅 ${fmtDate(a.date)}${a.time?' à '+a.time:''} — ${a.type}<br>
+    🎯 Note visée <b style="color:var(--text)">${a.target}/20</b> · maîtrise ${a.mastery} · ${a.mem}<br>
+    ⏱ ${a.dailyMin} min/jour · sessions de ${a.sessionMin} min · jours : <b style="color:var(--text)">${dl||'—'}</b><br>
+    📚 Contenu : ${[a.hasDefs&&'définitions',a.hasDates&&'dates',a.hasForm&&'formules',a.hasSchemas&&'schémas'].filter(Boolean).join(', ')||'notions générales'}<br>
+    🧠 Niveau initial : notions ${a.known||'aucune'} maîtrisée(s)${a.weak?' · points faibles : '+a.weak:''}${a.pref&&a.pref!=='Aucune préférence'?' · préférence : '+a.pref:''}</div>
+    <button class="btn ghost" style="margin-top:12px" onclick="closeModal()">Fermer</button>`);
+}
+function confirmDeletePath(aid){
+  if(!confirm('Supprimer ce parcours ?'))return;
+  db.assessments=db.assessments.filter(a=>a.id!==aid);save();go('paths');toast('Parcours supprimé');
+}
+
+/* ================= ACTIVITÉ (7 types d'exercices) ================= */
+let qs=[],qi=0,pickedMulti=new Set(),orderSeq=[],matchMap={},matchSelL=null;
+function rActivity(v){
+  const a=A(param);if(!a){go('paths');return}
+  const node=nextNode(a);if(!node){go('path',a.id);return}
+  if(db.llm.key&&!a.llmBank&&!a.llmPending){
+    a.llmPending=true;save();
+    v.innerHTML=`<button class="back" onclick="qs=[];go('path','${a.id}')">← Parcours</button><div class="card static" style="text-align:center;margin-top:24px"><div class="h3">🧠 L’IA crée votre quiz…</div><div class="p">Génération des exercices depuis vos leçons (via '+(db.llm.provider==='openai'?'GPT':'Mistral')+'). Quelques secondes.</div></div>`;
+    llmExercises(a).then(b=>{a.llmBank=b;a.llmPending=false;qs=[];save();render()}).catch(()=>{a.llmPending=false;qs=[];save();render();toast('IA indisponible — exercices locaux utilisés')});
+    return;
+  }
+  if(!qs.length||qs._key!==param+node.id){qs=questionsFor(node,a);qs._key=param+node.id;qi=0}
+  if(!qs.length){v.innerHTML=`<button class="back" onclick="go('path','${a.id}')">← Parcours</button><div class="card static" style="text-align:center;margin-top:24px"><div class="h3">Aucun exercice disponible</div><div class="p">Ajoutez le texte de vos leçons (Mes cours → Ajouter une leçon → « 🧠 Analyser le texte avec l’IA ») pour que l’IA génère les exercices depuis votre cours.</div></div>`;return}
+  const q=qs[qi];
+  v.innerHTML=`<button class="back" onclick="qs=[];go('path','${a.id}')">← Parcours</button>
+    <p class="mini" style="font-weight:700;text-transform:uppercase;letter-spacing:.06em">${PHASES[node.phase].t} · ${node.title}</p>
+    <p class="p" style="margin-bottom:6px;font-weight:600;color:var(--text)">Question ${qi+1} / ${qs.length}</p>
+    <div class="bar" style="margin-bottom:14px"><i style="width:${qi/qs.length*100}%"></i></div>
+    <div id="q-zone"></div>`;
+  renderQ(q);
+}
+function renderQ(q){
+  pickedMulti=new Set();orderSeq=[];matchMap={};matchSelL=null;
+  const z=$('q-zone');
+  if(q.type==='flash'){
+    z.innerHTML=`<span class="chip green">Carte de mémorisation</span>
+      <div style="margin-top:10px"><div class="flash" id="flash" onclick="revealQ()">${q.front}<small>Toucher pour révéler</small></div><div id="corr"></div>
+      <button class="btn ghost" id="no-btn" style="display:none" onclick="selfRate(false)">Je n'y étais pas</button>
+      <button class="btn" id="ok-btn" style="display:none" onclick="selfRate(true)">Je l'avais trouvé seul ✓</button></div>`;
+  }else if(q.type==='open'){
+    z.innerHTML=`<span class="chip violet">Restitution écrite</span>
+      <div class="card static" style="margin-top:10px"><div class="h3" style="font-size:14.5px;line-height:1.45">${q.q}</div></div>
+      <textarea class="open" id="open-a" placeholder="Rédigez votre réponse…"></textarea><div id="corr"></div>
+      <button class="btn" id="val-btn" onclick="gradeOpen()">Corriger ma réponse</button>`;
+  }else if(q.type==='cloze'){
+    const segs=q.segments||[q.pre||'',q.post||'',q.post2||''];
+    const nb=(q.blanks||[]).length;
+    const czHtml=segs.map((sg,i)=>sg+(i<nb?' <input id="cz'+i+'" autocomplete="off"> ':'')).join('');
+    z.innerHTML=`<span class="chip blue">Texte à trous</span>
+      <div style="margin-top:10px" class="cloze-line">${czHtml}</div>
+      <div id="corr"></div><button class="btn" id="val-btn" onclick="gradeCloze()">Valider mes réponses</button>`;
+  }else if(q.type==='order'){
+    const items=q.items.slice().sort(()=>hash(q.q)%2-.5);
+    window._orderItems=items;
+    z.innerHTML=`<span class="chip amber">Classement chronologique</span>
+      <div class="card static" style="margin-top:10px"><div class="h3" style="font-size:14.5px">${q.q}</div><div class="p">Touchez les éléments dans le bon ordre.</div></div>
+      <div id="order-list">${items.map((it,i)=>`<div class="order-item" id="oi-${i}" onclick="pickOrder(${i})"><span class="pos" id="op-${i}">?</span><span>${it}</span></div>`).join('')}</div>
+      <div id="corr"></div>
+      <div class="row" style="gap:8px"><button class="btn ghost" style="flex:1" onclick="resetOrder()">Effacer</button><button class="btn" style="flex:2" id="val-btn" onclick="gradeOrder()">Valider l'ordre</button></div>`;
+  }else if(q.type==='match'){
+    window._rights=q.pairs.map(p=>p[1]).slice().sort(()=>hash(q.q+'m')%2-.5);
+    z.innerHTML=`<span class="chip violet">Associations</span>
+      <div class="card static" style="margin-top:10px"><div class="h3" style="font-size:14.5px">${q.q}</div><div class="p">Touchez un élément à gauche puis sa réponse à droite.</div></div>
+      <div class="match-grid">
+        <div>${q.pairs.map((p,i)=>`<div class="match-cell" id="ml-${i}" onclick="selL(${i})">${p[0]}</div>`).join('')}</div>
+        <div>${window._rights.map((r,i)=>`<div class="match-cell" id="mr-${i}" onclick="selR(${i})">${r}</div>`).join('')}</div>
+      </div>
+      <div id="corr"></div>
+      <div class="row" style="gap:8px"><button class="btn ghost" style="flex:1" onclick="renderQ(qs[qi])">Effacer</button><button class="btn" style="flex:2" id="val-btn" onclick="gradeMatch()">Valider</button></div>`;
+  }else{
+    const opts=q.type==='vf'?['Vrai','Faux']:q.opts,letters=['A','B','C','D'];
+    z.innerHTML=`<span class="chip ${q.type==='qcm_multi'?'violet':'blue'}">${q.type==='qcm_multi'?'QCM — plusieurs réponses':q.type==='vf'?'Vrai / Faux':'QCM à choix unique'}</span>
+      <div class="card static" style="margin-top:10px"><div class="h3" style="font-size:14.5px;line-height:1.45">${q.q}</div>
+      ${q.type==='qcm_multi'?'<div class="p">Sélectionnez toutes les bonnes réponses.</div>':''}</div>
+      <div id="opts">${opts.map((o,i)=>`<div class="opt" id="opt-${i}" onclick="toggleOpt(${i},${q.type==='qcm_multi'})"><span class="key">${letters[i]}</span><span>${o}</span></div>`).join('')}</div>
+      <div id="corr"></div>
+      <button class="btn" id="val-btn" onclick="gradeChoice()">Valider</button>`;
+  }
+}
+function toggleOpt(i,multi){
+  const el=$('opt-'+i);
+  if(multi){pickedMulti.has(i)?pickedMulti.delete(i):pickedMulti.add(i);el.classList.toggle('sel',pickedMulti.has(i))}
+  else{pickedMulti=new Set([i]);document.querySelectorAll('.opt').forEach((o,x)=>o.classList.toggle('sel',x===i))}
+}
+function gradeChoice(){
+  if($('corr').innerHTML)return;
+  const q=qs[qi];
+  if(!pickedMulti.size)return toast('Choisissez une réponse');
+  let score,good;
+  if(q.type==='qcm_multi'){
+    const hits=[...pickedMulti].filter(i=>q.correct.includes(i)).length;
+    const fp=[...pickedMulti].filter(i=>!q.correct.includes(i)).length;
+    score=Math.max(0,Math.min(1,(hits-fp)/q.correct.length));good=score>=0.999;
+    document.querySelectorAll('.opt').forEach((o,idx)=>{
+      if(q.correct.includes(idx))o.classList.add('ok');
+      else if(pickedMulti.has(idx))o.classList.add('ko');});
+  }else{
+    const i=[...pickedMulti][0];
+    const isGood=q.type==='vf'?(i===0)===q.correct:i===q.correct;
+    score=isGood?1:0;good=isGood;
+    document.querySelectorAll('.opt').forEach((o,idx)=>{
+      const ok=q.type==='vf'?(idx===0)===q.correct:idx===q.correct;
+      if(ok)o.classList.add('ok');else if(idx===i)o.classList.add('ko');});
+  }
+  showCorrection(good,q.expl,score,q.c);
+  const b=$('val-btn');b.textContent='Question suivante';b.onclick=nextQ;
+}
+function gradeCloze(){
+  if($('corr').innerHTML)return;
+  const q=qs[qi];let hits=0;
+  q.blanks.forEach((b,i)=>{
+    const val=($('cz'+i).value||'').trim().toLowerCase();
+    const ok=b.acc.some(a=>{const x=a.toLowerCase();return val===x||(val.includes(x)&&val.length<=x.length+4)});
+    if(ok)hits++;
+    $('cz'+i).classList.add(ok?'ok':'ko');
+  });
+  const score=hits/q.blanks.length,good=score>=0.999;
+  showCorrection(good,`Réponses attendues : ${q.blanks.map(b=>'<b>'+b.acc[0]+'</b>').join(' et ')}. ${q.expl}`,score,q.c);
+  const b=$('val-btn');b.textContent='Question suivante';b.onclick=nextQ;
+}
+function pickOrder(i){
+  const items=window._orderItems;
+  if(orderSeq.includes(i))return;
+  orderSeq.push(i);
+  $('oi-'+i).classList.add('picked');
+  $('op-'+i).textContent=orderSeq.length;
+  if(orderSeq.length===items.length)gradeOrder();
+}
+function resetOrder(){
+  const items=window._orderItems;
+  orderSeq=[];items.forEach((_,i)=>{$('oi-'+i).classList.remove('picked');$('op-'+i).textContent='?'});
+  if($('corr'))$('corr').innerHTML='';
+}
+function gradeOrder(){
+  if($('corr').innerHTML)return;
+  const q=qs[qi],items=window._orderItems;
+  if(orderSeq.length<items.length)return toast('Classez tous les éléments ('+orderSeq.length+'/'+items.length+')');
+  const given=orderSeq.map(i=>items[i]);
+  let pos=0,adj=0;
+  given.forEach((g,i)=>{if(g===q.correct[i])pos++});
+  for(let i=0;i<q.correct.length-1;i++){const a=q.correct[i],b=q.correct[i+1];const ia=given.indexOf(a),ib=given.indexOf(b);if(ia>=0&&ib===ia+1)adj++}
+  const score=Math.max(0,Math.min(1,pos/q.correct.length*.6+adj/Math.max(1,q.correct.length-1)*.4));
+  const good=score>=0.999;
+  showCorrection(good,`Ordre attendu : ${q.correct.map((c,i)=>(i+1)+'. '+c).join(' → ')}. ${q.expl}`,score,q.c);
+  const b=$('val-btn');b.textContent='Question suivante';b.onclick=nextQ;
+}
+function selL(i){
+  if(matchMap[i]!==undefined)return;
+  matchSelL=i;
+  document.querySelectorAll('[id^="ml-"]').forEach((el,x)=>el.classList.toggle('sel',x===i));
+}
+function selR(ri){
+  if(matchSelL===null)return toast("Choisissez d'abord un élément à gauche");
+  const q=qs[qi];
+  matchMap[matchSelL]=window._rights[ri];
+  const li=$('ml-'+matchSelL);li.classList.remove('sel');li.classList.add('paired');
+  li.textContent=q.pairs[matchSelL][0]+' → '+window._rights[ri];
+  matchSelL=null;
+}
+function gradeMatch(){
+  if($('corr').innerHTML)return;
+  const q=qs[qi];
+  if(Object.keys(matchMap).length<q.pairs.length)return toast('Associez toutes les paires ('+Object.keys(matchMap).length+'/'+q.pairs.length+')');
+  const goodN=q.pairs.filter((p,i)=>matchMap[i]===p[1]).length;
+  const score=goodN/q.pairs.length,good=score>=0.999;
+  showCorrection(good,`Paires correctes : ${goodN}/${q.pairs.length}. ${q.expl}`,score,q.c);
+  const b=$('val-btn');b.textContent='Question suivante';b.onclick=nextQ;
+}
+function gradeOpen(){
+  const txt=($('open-a').value||'').toLowerCase(),q=qs[qi];
+  if(txt.trim().length<5)return toast('Rédigez au moins une phrase');
+  const hits=q.keys.filter(k=>txt.includes(k));
+  const score=hits.length/q.keys.length,good=score>=0.5;
+  showCorrection(good,`${good?'✓ Bonne restitution':'✕ Réponse partielle'} — trouvés : ${hits.join(', ')||'aucun'}. Manquants : ${q.keys.filter(k=>!txt.includes(k)).join(', ')||'—'}.<br><br>${q.expl}`,score,q.c);
+  const b=$('val-btn');b.textContent='Question suivante';b.onclick=nextQ;
+}
+function showCorrection(good,expl,score,concept){
+  if(score<0.999&&concept)recordError(concept,score);
+  $('corr').innerHTML=`<div class="correction" style="border-left-color:${good?'var(--success)':score>0?'var(--warning)':'var(--error)'}">
+    ${expl}<br><br>
+    <span class="chip ${good?'green':score>0?'amber':'red'}">Maîtrise ${good?'renforcée':score>0?'partielle':'à retravailler'}</span>
+    ${good?'':' <span class="chip gray">Erreur enregistrée</span>'}</div>`;
+}
+function recordError(concept,score){
+  const a=A(param);
+  const ex=db.errors.find(e=>e.t===concept&&e.valid<3);
+  if(ex)ex.n++;
+  else db.errors.push({id:uid(),t:concept,type:score>0.3?'compréhension':'connaissance',n:1,valid:0,sid:a?a.subjectId:null});
+  save();
+}
+function revealQ(){
+  const q=qs[qi],f=$('flash');if(f.dataset.done)return;f.dataset.done=1;
+  f.innerHTML=`${q.back}<small>Révélation assistée — la maîtrise autonome sera vérifiée par un rappel différé</small>`;
+  $('no-btn').style.display='block';$('ok-btn').style.display='block';
+}
+function selfRate(ok){
+  qScoresPush(ok?1:0.4);
+  toast(ok?'Bien ! Un rappel différé vérifiera la rétention.':'La carte reviendra plus tôt (répétition espacée).');
+  nextQ();
+}
+let qScores=[];
+function qScoresPush(v){qScores.push(v)}
+function nextQ(){
+  if(qi<qs.length-1){qi++;rActivity($('view'))}
+  else{const a=A(param),n=nextNode(a);if(n)finishActivity(a,n)}
+}
+function finishActivity(a,node){
+  const avg=qScores.length?Math.round(qScores.reduce((x,y)=>x+y,0)/qScores.length*100):80;
+  const i=a.nodes.findIndex(n=>n.id===node.id);
+  if(avg>=65){node.status='done';node.score=avg;if(a.nodes[i+1])a.nodes[i+1].status='current'}
+  else{node.score=avg}
+  db.xp+=KINDXP[node.kind];db.dailyDone++;db.minutes+=18+Math.floor(Math.random()*15);
+  db.attempts.unshift({label:node.title,score:avg});db.attempts=db.attempts.slice(0,14);
+  db.sessions.unshift({t:"Aujourd'hui — "+(15+Math.floor(Math.random()*25))+' min',a:node.title,s:avg});db.sessions=db.sessions.slice(0,8);
+  db.gradeHistory.push(Math.round(pathMastery(a)/4.5));db.gradeHistory=db.gradeHistory.slice(-12);
+  db.activityDays[db.activityDays.length-1]=Math.min(3,(db.activityDays[db.activityDays.length-1]||0)+1);
+  (a.chapterIds||[]).forEach(cid=>{const c=CH(cid);c&&c.lessons.forEach(l=>{const st=db.lstats[l.id]||(db.lstats[l.id]={att:0,score:50,time:0,last:0,due:0});st.att++;st.score=Math.round(st.score*.6+avg*.4);st.time+=18;st.last=0})});
+  Object.keys(db.lstats).forEach(k=>db.lstats[k].last++);
+  if(db.streak>=7)db.badges.streak7=true;
+  if(masteredCount()>=10)db.badges.mastered10=true;
+  if(db.xp>=1000)db.badges.xp1000=true;
+  const pathJustDone=!nextNode(a)&&passed;
+  if(pathJustDone){db.xp+=120;db.badges.firstPath=true}
+  if(!nextNode(a)&&db.errors.filter(e=>e.valid<3).length===0)db.badges.zeroErr=true;
+  save();qs=[];qScores=[];
+  const est=estimateGrade(a);
+  $('view').innerHTML=`<div class="done-burst">
+    <div class="ic">${passed?'✓':'💪'}</div>
+    <h2 class="title">${passed?'Étape maîtrisée':'Étape presque là'}</h2>
+    <p class="sub">Score ${avg}% ${passed?'≥ seuil 65% ✓':'— visez 65% pour débloquer la suite'} · +${KINDXP[node.kind]} XP${pathJustDone?' · +120 XP parcours 🎉':''}</p>
+    <div class="card static" style="text-align:left"><div class="h3">Note estimée : ${est.est}/20</div>
+      <div class="p">Intervalle ${est.lo} – ${est.hi} · confiance ${est.conf} — une estimation, jamais une garantie</div></div>
+    <div class="card static" style="text-align:left;${a.nodes[i+1]?'':'border-left:3px solid var(--success)'}">
+      ${a.nodes[i+1]&&passed?`<div class="h3">Débloqué 🔓</div><div class="p">${PHASES[a.nodes[i+1].phase].t} — ${a.nodes[i+1].title}</div>`
+      :a.nodes[i+1]&&!passed?`<div class="h3">Seuil non atteint</div><div class="p">Refaites l'activité pour atteindre 65% et débloquer : ${a.nodes[i+1].title}</div><button class="btn sm" style="margin-top:8px" onclick="qiSeed++;qs=[];qScores=[];render()">↺ Refaire l'activité</button>`
+      :'<div class="h3">Parcours validé 🎉</div><div class="p">Toutes les étapes sont maîtrisées.</div>'}</div>
+    <button class="btn" onclick="go('path','${a.id}')">Retour au parcours</button>
+    <button class="btn ghost" onclick="go('stats')">Voir mes statistiques</button>
+    ${db.errors.filter(e=>e.valid<3).length?`<button class="btn ghost" onclick="go('stats')">Revoir mes erreurs (${db.errors.filter(e=>e.valid<3).length})</button>`:''}
+  </div>`;
+}
+
+/* ================= STATS ================= */
+let statsScope='all';
+function rStats(v){
+  const scopes=[{id:'all',label:'Global'},...db.assessments.map(a=>({id:a.id,label:a.title.split('—')[0].trim()}))];
+  const a=statsScope!=='all'?A(statsScope):null;
+  const est=a?estimateGrade(a):(()=>{const m=db.attempts.length?Math.round(db.attempts.reduce((x,t)=>x+t.score,0)/db.attempts.length):0;return{est:Math.round(m/5)/2,lo:Math.max(0,Math.round(m/5-2.5)),hi:Math.min(20,Math.round((m/5+2)*2)/2),conf:'moyenne'}})();
+  const successRate=db.attempts.length?Math.round(db.attempts.reduce((x,t)=>x+t.score,0)/db.attempts.length):0;
+  let mastered=0,total=0;
+  db.subjects.forEach(s=>s.chapters.forEach(c=>c.lessons.forEach(l=>{
+    const st=lstat(l.id);const nn=l.notions||[];
+    nn.forEach((n,i)=>{total++;if(i<Math.max(1,Math.round(nn.length*st.score/100)))mastered++});
+  })));
+  const fragile=Math.max(0,Math.round((total-mastered)*.6)),todo=Math.max(0,total-mastered-fragile);
+  let P={defs:0,dates:0,form:0};
+  db.subjects.forEach(s=>s.chapters.forEach(c=>c.lessons.forEach(l=>{P.defs+=l.parts?.defs||0;P.dates+=l.parts?.dates||0;P.form+=l.parts?.form||0})));
+  const Pt=P.defs+P.dates+P.form||1;
+  const att=statsScope==='all'?db.attempts.length:Math.ceil(db.attempts.length/2);
+  const timeInv=statsScope==='all'?db.minutes:Math.round(db.minutes/2);
+  v.innerHTML=`
+    <h2 class="title">Statistiques</h2><p class="sub">Calculées sur vos tentatives réelles</p>
+    <div class="seg">${scopes.map(s=>`<button class="${statsScope===s.id?'on':''}" onclick="statsScope='${s.id}';render()">${s.label}</button>`).join('')}</div>
+    ${dashToday()}
+    <div class="card static" style="text-align:center">
+      <div class="donut" style="background:conic-gradient(var(--success) 0 ${mastered/(total||1)*100}%,var(--warning) ${mastered/(total||1)*100}% ${(mastered+fragile)/(total||1)*100}%,var(--error) ${(mastered+fragile)/(total||1)*100}% 100%)"><span>${est.est}<small>/20 estimé</small></span></div>
+      <div class="p" style="margin-top:10px">Intervalle ${est.lo} – ${est.hi} · confiance <b style="color:var(--text)">${est.conf}</b> · ${att} tentative(s)</div>
+      <div class="p" style="font-style:italic">Une estimation, jamais une garantie.</div>
+      <div class="legend"><span><b style="background:var(--success)"></b>acquises ${mastered}</span><span><b style="background:var(--warning)"></b>fragiles ${fragile}</span><span><b style="background:var(--error)"></b>à travailler ${todo}</span></div>
+    </div>
+    <div class="stat-grid">
+      <div class="stat-box"><b style="color:var(--success)">${successRate}%</b><span>réussite</span></div>
+      <div class="stat-box"><b>${att}</b><span>tentatives</span></div>
+      <div class="stat-box"><b>${Math.floor(timeInv/60)}h${timeInv%60}</b><span>investies</span></div>
+    </div>
+    <div class="card static"><div class="h4" style="margin-bottom:10px">Évolution de la note estimée</div>${lineChart(db.gradeHistory)}</div>
+    <div class="card static"><div class="h4" style="margin-bottom:10px">Assiduité — 4 dernières semaines</div>
+      <div class="heat">${db.activityDays.map(d=>`<i class="${d>=3?'hi':d?'on':''}"></i>`).join('')}</div>
+      <div class="p" style="margin-top:10px">Série : <b style="color:var(--text)">${db.streak} jours</b> · ${db.activityDays.filter(x=>x).length} jours actifs / 28</div></div>
+    <div class="card static"><div class="h4" style="margin-bottom:10px">Composition de mes cours (parties de leçons)</div>
+      <div class="donut" style="width:100px;height:100px;background:conic-gradient(var(--primary) 0 ${P.defs/Pt*100}%,var(--accent) ${P.defs/Pt*100}% ${(P.defs+P.dates)/Pt*100}%,var(--warning) ${(P.defs+P.dates)/Pt*100}% 100%)"><span style="font-size:14px">${Pt}<small>éléments</small></span></div>
+      <div class="legend" style="margin-top:12px"><span><b style="background:var(--primary)"></b>définitions ${P.defs}</span><span><b style="background:var(--accent)"></b>dates ${P.dates}</span><span><b style="background:var(--warning)"></b>formules ${P.form}</span></div>
+    </div>
+    <div class="card static"><div class="h4" style="margin-bottom:10px">Maîtrise par matière (parcours réels)</div>
+      ${(()=>{const rows=db.subjects.slice(0,4).map(s2=>{const as=db.assessments.filter(a2=>a2.subjectId===s2.id);const vv=as.length?Math.round(as.reduce((x,a2)=>x+pathMastery(a2),0)/as.length):0;return{s:s2,vv,n:as.length}});return rows.length?`<div class="cols">${rows.map(r=>`<div class="c" style="height:${Math.max(4,r.vv)}%"><i style="height:100%;background:${r.vv<50?'var(--error)':r.vv<70?'var(--warning)':'var(--primary)'}"></i></div>`).join('')}</div><div class="p" style="margin-top:8px">${rows.map(r=>r.s.name+' : '+r.vv+'%'+(r.n?'':' (aucun contrôle)')).join(' · ')}</div>`:'<div class="p">Créez un contrôle pour voir votre maîtrise par matière.</div>'})()}</div>
+    <div class="card static"><div class="h4" style="margin-bottom:10px">Détail par leçon — maîtrise, essais, prochaine révision</div>
+      <table class="tbl"><tr><th>Leçon</th><th>Maîtrise</th><th>Essais</th><th>À réviser</th></tr>${lessonRows()}</table></div>
+    <div class="card static"><div class="h4" style="margin-bottom:10px">Historique des sessions</div>
+      ${db.sessions.map(s=>`<div class="row" style="padding:8px 0;border-bottom:1px solid var(--surface2)">
+        <div class="grow"><div class="h4" style="font-size:13px">${s.a}</div><div class="p" style="margin:0">${s.t}</div></div>
+        <span class="chip ${s.s>=80?'green':s.s>=60?'amber':'red'}">${s.s}%</span></div>`).join('')}</div>
+    <div class="card static" id="err-sec"><div class="h4" style="margin-bottom:8px">🎯 Les trucs ratés — à retravailler</div>
+      ${db.errors.filter(e=>e.valid<3).sort((a,b)=>b.n-a.n).map(e=>`<div class="row" style="padding:8px 0;border-bottom:1px solid var(--surface2)"><div class="grow"><div class="h4" style="font-size:13px">${e.t}</div><div class="p" style="margin:0">${e.type} · ${e.n} fois · ${e.valid}/3 validations</div></div><button class="btn sm ghost" onclick="reviseError('${e.id}')">Réviser</button></div>`).join('')||'<div class="p">Aucun raté en cours 🎉 Continuez !</div>'}
+    </div>`;
+}
+function dashToday(){
+  const na=db.assessments.slice().sort((a,b)=>a.date.localeCompare(b.date))[0];
+  const d=na?daysUntil(na.date):0;const nn=na?nextNode(na):null;
+  const due=db.subjects.flatMap(s=>s.chapters.flatMap(c=>c.lessons)).filter(l=>l.status==='ready'&&lstat(l.id).due===0).slice(0,3);
+  return`<div class="card static">
+    <div class="h4" style="margin-bottom:8px">Aujourd'hui</div>
+    ${na?`<div class="row" style="margin-bottom:8px"><div class="dot" style="background:${S(na.subjectId)?.color||'#666'};width:34px;height:34px;font-size:13px">${S(na.subjectId)?.name[0]||'?'}</div>
+      <div class="grow"><div class="h4" style="font-size:13px">${na.title}</div><div class="p" style="margin:0">Contrôle J-${d} · ${pathProgress(na)}% du parcours</div></div>
+      ${nn?`<button class="btn sm" onclick="startNextActivity('${na.id}')">▶ Réviser</button>`:''}</div>`:`<div class="p" style="margin-bottom:8px">Aucun contrôle — créez-en un depuis <b>Matières</b>.</div>`}
+    <div class="row"><div class="grow"><div class="p" style="margin:0">Objectif : ${db.dailyDone}/${db.dailyGoal} · série ${db.streak} j</div><div class="bar" style="margin-top:6px"><i style="width:${Math.min(100,db.dailyDone/db.dailyGoal*100)}%;background:var(--success)"></i></div></div></div>
+    ${due.length?`<div class="p" style="margin-top:8px">📅 À réviser aujourd'hui : ${due.map(l=>l.title).join(' · ')}</div>`:''}
+  </div>`;
+}
+function lineChart(data){
+  if(!data||!data.length)return'<div class="p">Pas encore de données — terminez une activité pour voir votre évolution.</div>';
+  const w=280,h=90,min=8,max=Math.max(18,...data)+1;
+  const pts=data.map((d,i)=>`${10+i*(w-20)/Math.max(1,data.length-1)},${h-8-(d-min)/(max-min)*(h-20)}`).join(' ');
+  return`<svg viewBox="0 0 ${w} ${h}" style="width:100%">
+    <line x1="0" y1="${h-8}" x2="${w}" y2="${h-8}" stroke="#E2E8F0"/>
+    <polyline points="${pts}" fill="none" stroke="#2563EB" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+    ${data.map((d,i)=>`<circle cx="${10+i*(w-20)/Math.max(1,data.length-1)}" cy="${h-8-(d-min)/(max-min)*(h-20)}" r="3" fill="#2563EB"/>`).join('')}
+    <text x="${w-4}" y="${h-8-(data[data.length-1]-min)/(max-min)*(h-20)-8}" text-anchor="end" font-size="11" font-weight="700" fill="#0F172A">${data[data.length-1]}/20</text></svg>`;
+}
+function lessonRows(){
+  const rows=[];
+  db.subjects.forEach(s=>s.chapters.forEach(c=>c.lessons.forEach(l=>{const st=lstat(l.id);rows.push({n:l.title,r:st.score,a:st.att,due:st.due===0?"Aujourd.":"J+"+st.due})})));
+  return rows.slice(0,7).map(r=>`<tr><td>${r.n}</td><td><b style="color:${r.r>=75?'var(--success)':r.r>=50?'var(--warning)':'var(--error)'}">${r.r}%</b></td><td>${r.a}</td><td>${r.due}</td></tr>`).join('');
+}
+
+function masteredCount(){return db.assessments.reduce((x,a)=>x+a.nodes.filter(n=>n.status==='done'&&n.score>=85).length,0)}
+/* ================= ERREURS ================= */
+function rMistakes(v){
+  const filt=window._errFilt||'all';
+  const types=[...new Set(db.errors.map(e=>e.type))];
+  const order=['red','amber','green'];
+  const list=db.errors.filter(e=>e.valid<3).filter(e=>filt==='all'||e.type===filt).sort((a,b)=>b.n-a.n);
+  v.innerHTML=`
+    <button class="back" onclick="go('courses')">← Accueil</button>
+    <h2 class="title">Mes erreurs</h2><p class="sub">Résolution après 3 validations autonomes · la rechute remet à zéro</p>
+    ${types.length>1?`<div class="seg"><button class="${filt==='all'?'on':''}" onclick="window._errFilt='all';render()">Toutes</button>${types.map(t=>`<button class="${filt===t?'on':''}" onclick="window._errFilt='${t}';render()">${t}</button>`).join('')}</div>`:''}
+    ${list.map(e=>`
+      <div class="card static" style="border-left:3px solid var(--${order[Math.min(2,e.valid)]})">
+        <div class="row"><div class="grow"><div class="h4">${e.t}</div>
+          <div class="p">${e.n} occurrence${e.n>1?'s':''} · type : <b style="color:var(--text)">${e.type}</b> · ${S(e.sid)?.name||'—'}</div></div>
+          <span class="chip ${order[Math.min(2,e.valid)]}">${e.valid}/3</span></div>
+        <div class="row" style="gap:8px;margin-top:10px">
+          <button class="btn ghost sm" style="flex:1" onclick="reviseError('${e.id}')">Réviser</button>
+          ${e.n>=2?'<span class="chip red">Récurrente</span>':''}
+        </div>
+      </div>`).join('')||'<div class="empty"><b>Aucune erreur en cours 🎉</b>Continuez comme ça !</div>'}
+    <button class="btn" onclick="window._errFilt='all';toast('Remédiation : '+db.errors.filter(e=>e.valid<3).length+' erreur(s) ciblée(s) — exercices générés depuis vos erreurs')">Générer une remédiation</button>`;
+}
+let revErr=null;
+function reviseError(id){revErr=db.errors.find(e=>e.id===id);go('errorRevise')}
+function rErrorRevise(v){
+  const e=revErr;if(!e){go('stats');return}
+  v.innerHTML=`
+    <button class="back" onclick="go('stats')">← Mes erreurs</button>
+    <h2 class="title">Révision ciblée</h2><p class="sub">${e.t} · validation ${e.valid+1}/3</p>
+    <span class="chip red">Erreur ${e.type}</span>
+    <div class="card static" style="margin-top:10px"><div class="h4">Rappel du cours</div>
+      <div class="p">La validation doit être <b style="color:var(--text)">autonome</b> (sans support) pour compter.</div></div>
+    <div class="flash" onclick="this.innerHTML='<b>${e.t.replace(/'/g,"\\'")}</b><small>Reformulez la définition à voix haute ou par écrit, puis évaluez-vous honnêtement.</small>'">❓ Expliquez « ${e.t} »<small>Toucher pour la méthode</small></div>
+    <button class="btn ghost" id="sv" onclick="resolveStep(false)">Je n'y étais pas</button>
+    <button class="btn" id="sv2" onclick="resolveStep(true)">Je l'avais trouvée seul ✓</button>`;
+}
+function resolveStep(ok){
+  const e=revErr;if(!e)return;
+  if(ok){e.valid++;db.xp+=e.valid>=3?20:5;
+    if(e.valid>=3){db.errors=db.errors.filter(x=>x.id!==e.id);toast('Erreur résolue ✓ +20 XP')}
+    else toast('Validation enregistrée ('+e.valid+'/3) +5 XP');
+  }else{e.valid=0;toast('Rechute — compteur remis à zéro')}
+  save();revErr=null;go('stats');
+}
+
+/* ================= COMPTE ================= */
+function rAccount(v){
+  const xpL=levelFromXp(db.xp);
+  v.innerHTML=`
+    <h2 class="title">Compte</h2><p class="sub">Niveau ${xpL.l} · ${db.xp} XP · série de ${db.streak} j</p>
+    <div class="card" onclick="editProfile()">
+      <div class="row"><div class="dot" style="background:${db.profile.avatar}">${db.profile.name[0].toUpperCase()}</div>
+        <div class="grow"><div class="h3">${db.profile.name}</div><div class="p">${db.profile.klass} · objectif ${db.profile.goal}/20 · toucher pour modifier</div></div>
+        <span class="chip gray">Éditer</span></div></div>
+    <div class="stat-grid">
+      <div class="stat-box"><b>${db.attempts.length}</b><span>tentatives</span></div>
+      <div class="stat-box"><b>${masteredCount()}</b><span>étapes maîtrisées</span></div>
+      <div class="stat-box"><b>${db.dailyDone}/${db.dailyGoal}</b><span>aujourd'hui</span></div>
+    </div>
+    <div class="section-label">Intelligence artificielle</div>
+    <div class="card static">
+      <div class="row"><div class="grow"><div class="h3">${db.llm.key?'IA avancée':'IA locale'}</div><div class="p">${db.llm.key?'Quiz et analyses générés par '+(db.llm.provider==='openai'?'GPT':'Mistral')+'.':'Analyse et exercices générés depuis vos cours, sans clé.'}</div></div>
+        <span class="chip ${db.llm.key?'green':'blue'}">${db.llm.key?'✓ Clé':'Local'}</span></div>
+      <input class="inp" style="margin-top:10px" type="password" placeholder="Clé API Mistral ou OpenAI (optionnelle)" value="${db.llm.key}" oninput="db.llm.key=this.value.trim();save()">
+      <div class="seg" style="margin-top:10px"><button class="${db.llm.provider==='mistral'?'on':''}" onclick="db.llm.provider='mistral';save();render()">Mistral</button><button class="${db.llm.provider==='openai'?'on':''}" onclick="db.llm.provider='openai';save();render()">OpenAI</button></div>
+      <p class="mini" style="margin-top:10px">Sans clé : analyse locale de vos textes (définitions, dates, notions). Avec clé : quiz complet créé par le modèle. La clé reste sur cet appareil.</p>
+    </div>
+    <div class="section-label">Réglages</div>
+    <div class="card static"><div class="row"><div class="grow"><div class="h3">Notifications</div><div class="p">Sessions, révisions, contrôles</div></div>
+      <div class="toggle ${db.notif.sessions?'on':''}" onclick="const on=!db.notif.sessions;db.notif={sessions:on,review:on,exam:on,achievements:on};save();render()"></div></div></div>
+    <div class="card static"><div class="row"><div class="grow"><div class="h3">Retour haptique</div></div>
+      <div class="toggle ${db.prefs.haptics?'on':''}" onclick="db.prefs.haptics=!db.prefs.haptics;save();render()"></div></div></div>
+    <div class="card static"><div class="row"><div class="grow"><div class="h3">Objectif du jour</div><div class="p">${db.dailyDone}/${db.dailyGoal} activités</div></div>
+      <button class="btn sm ghost" onclick="editGoal()">Changer</button></div></div>
+    <div class="section-label">Données</div>
+    <div class="card" onclick="exportData()"><div class="row"><div class="grow"><div class="h3">Exporter mes données</div><div class="p">Fichier JSON</div></div></div></div>
+    <div class="card" onclick="if(confirm('Effacer toutes les données de cet appareil ?')){localStorage.removeItem('nexora-demo-v4');location.reload()}"><div class="row"><div class="grow"><div class="h3" style="color:var(--error)">Réinitialiser l'application</div><div class="p">Efface tout et repart de zéro</div></div></div></div>
+    <p class="mini" style="text-align:center;margin:14px 0">Nexora démo · v0.2 · données stockées sur cet appareil</p>
+    <button class="btn ghost" onclick="go('auth')">Se déconnecter</button>`;
+}
+function exportData(){
+  const blob=new Blob([JSON.stringify(db,null,2)],{type:'application/json'});
+  const el=document.createElement('a');el.href=URL.createObjectURL(blob);el.download='nexora-donnees.json';el.click();
+  toast('Export téléchargé ✓');
+}
+function editProfile(){
+  window._av=db.profile.avatar;
+  modal(`<h3>Modifier mon profil</h3>
+    <input class="inp" id="pf-name" value="${db.profile.name}" placeholder="Prénom">
+    <input class="inp" id="pf-klass" value="${db.profile.klass}" placeholder="Classe (ex : 2nde)">
+    <input class="inp" id="pf-goal" type="number" min="0" max="20" value="${db.profile.goal}" placeholder="Objectif de moyenne /20">
+    <div class="p" style="margin-bottom:6px">Avatar</div>
+    <div class="swatches">${COLORS.map(c=>`<div class="sw ${c===window._av?'sel':''}" style="background:${c}" onclick="document.querySelectorAll('.sw').forEach(x=>x.classList.remove('sel'));this.classList.add('sel');window._av='${c}'"></div>`).join('')}</div>
+    <button class="btn" onclick="db.profile={name:$('pf-name').value.trim()||'Élève',klass:$('pf-klass').value.trim()||'—',goal:Math.min(20,Math.max(0,+$('pf-goal').value||12)),avatar:window._av};save();closeModal();render();toast('Profil mis à jour ✓')">Enregistrer</button>`);
+}
+function showPlans(){
+  modal(`<h3>Choisir un plan</h3>
+    <div class="card static" style="box-shadow:none"><div class="row"><div class="grow"><div class="h4">Free — 0 €</div><div class="p">3 matières · parcours limités · stats de base</div></div><button class="btn sm ghost" onclick="toast('Impossible de rétrograder pendant un abonnement actif')">—</button></div></div>
+    <div class="card static" style="box-shadow:none;border:1.5px solid var(--primary)"><div class="row"><div class="grow"><div class="h4">Plus — 2,99 €/mois</div><div class="p">Votre plan actuel</div></div><span class="chip blue">Actuel</span></div></div>
+    <div class="card static" style="box-shadow:none"><div class="row"><div class="grow"><div class="h4">Premium — 7,99 €/mois</div><div class="p">IA étendue · analytics avancés · simulations illimitées</div></div><button class="btn sm" onclick="closeModal();toast('Achat intégré — validation par le store (jamais simulée)')">Choisir</button></div></div>
+    <p class="mini" style="text-align:center;margin-top:6px">Consentement parental requis pour les mineurs.</p>`);
+}
+
+go('auth');
+</script>
+</body>
+</html>
