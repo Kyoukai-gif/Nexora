@@ -1,9 +1,10 @@
 import React, { useEffect, useState } from 'react';
-import { View, Text, StyleSheet, Modal, Pressable, ScrollView } from 'react-native';
+import { View, Text, StyleSheet, Modal, Pressable, ScrollView, Platform } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import * as DocumentPicker from 'expo-document-picker';
 import { Camera, FileText, Images, X } from 'lucide-react-native';
 import { toAppError } from '@/core/errors';
+import { readFileAsBase64 } from '@/utils/files';
 import { radius, space, typography, useTheme, useReduceMotion } from '@/theme';
 import { Button, ErrorBanner, ProgressBar } from '@/components/ui';
 
@@ -42,7 +43,6 @@ export function CourseImportSheet({ visible, busy, progress, error, onClose, onS
     setPicking(true);
     onError('');
     try {
-      const { readAsStringAsync, EncodingType } = await import('expo-file-system/legacy');
       const converted = await Promise.all(assets.map(async (asset) => {
         const mimeType = asset.mimeType ?? (kind === 'photo' ? 'image/jpeg' : kind === 'pdf' ? 'application/pdf' : 'application/octet-stream');
         const resolvedKind: PendingCourseFile['kind'] = mimeType.startsWith('image/')
@@ -50,7 +50,7 @@ export function CourseImportSheet({ visible, busy, progress, error, onClose, onS
           : mimeType === 'application/pdf'
             ? 'pdf'
             : 'other';
-        const base64 = await readAsStringAsync(asset.uri, { encoding: EncodingType.Base64 });
+        const base64 = await readFileAsBase64(asset.uri);
         return {
           uri: asset.uri,
           fileName: asset.name ?? `cours-${Date.now()}.${resolvedKind === 'photo' ? 'jpg' : resolvedKind === 'pdf' ? 'pdf' : 'bin'}`,
@@ -67,7 +67,18 @@ export function CourseImportSheet({ visible, busy, progress, error, onClose, onS
     }
   };
 
+  const pickImagesWithDocumentPicker = async () => {
+    const result = await DocumentPicker.getDocumentAsync({ type: 'image/*', multiple: true, copyToCacheDirectory: true });
+    if (!result.canceled) {
+      await addFiles(result.assets.map((asset) => ({ uri: asset.uri, name: asset.name, mimeType: asset.mimeType })), 'photo');
+    }
+  };
+
   const pickCamera = async () => {
+    if (Platform.OS === 'web') {
+      await pickImagesWithDocumentPicker();
+      return;
+    }
     const permission = await ImagePicker.requestCameraPermissionsAsync();
     if (!permission.granted) {
       onError('Accès à l’appareil photo refusé.');
@@ -78,6 +89,10 @@ export function CourseImportSheet({ visible, busy, progress, error, onClose, onS
   };
 
   const pickGallery = async () => {
+    if (Platform.OS === 'web') {
+      await pickImagesWithDocumentPicker();
+      return;
+    }
     const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (!permission.granted) {
       onError('Accès à la galerie refusé.');
@@ -116,7 +131,7 @@ export function CourseImportSheet({ visible, busy, progress, error, onClose, onS
           <ScrollView contentContainerStyle={styles.content}>
             {error ? <ErrorBanner message={error} onDismiss={() => onError('')} /> : null}
             <View style={styles.pickerRow}>
-              <PickerButton icon={<Camera size={20} color={colors.primary} />} label="Photographier" disabled={busy || picking} onPress={() => void pickCamera()} />
+              <PickerButton icon={<Camera size={20} color={colors.primary} />} label={Platform.OS === 'web' ? 'Importer une photo' : 'Photographier'} disabled={busy || picking} onPress={() => void pickCamera()} />
               <PickerButton icon={<Images size={20} color={colors.primary} />} label="Galerie" disabled={busy || picking} onPress={() => void pickGallery()} />
               <PickerButton icon={<FileText size={20} color={colors.primary} />} label="PDF / fichiers" disabled={busy || picking} onPress={() => void pickDocuments()} />
             </View>

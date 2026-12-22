@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import { View, ActivityIndicator, StyleSheet } from 'react-native';
+import { View, ActivityIndicator, StyleSheet, Platform } from 'react-native';
 import { Stack, Redirect } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
@@ -54,7 +54,7 @@ function RootNavigator() {
   }
 
   return (
-    <GestureHandlerRootView style={styles.flex}>
+    <GestureHandlerRootView style={[styles.flex, Platform.OS === 'web' && styles.webFrame]}>
       <SafeAreaProvider>
         <QueryClientProvider client={queryClient}>
           <StatusBar style={isDark ? 'light' : 'dark'} />
@@ -85,5 +85,6 @@ function RootNavigator() {
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
+  webFrame: { width: '100%', maxWidth: 480, alignSelf: 'center' },
   splash: { flex: 1, alignItems: 'center', justifyContent: 'center' },
 });

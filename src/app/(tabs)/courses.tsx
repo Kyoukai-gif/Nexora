@@ -1,10 +1,11 @@
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, FlatList, Pressable, Modal, Alert } from 'react-native';
+import { View, Text, StyleSheet, FlatList, Pressable, Modal, Platform } from 'react-native';
+import { showAlert } from '@/utils/dialog';
 import { Swipeable } from 'react-native-gesture-handler';
 import { useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Plus } from 'lucide-react-native';
-import * as Haptics from 'expo-haptics';
+import * as Haptics from '@/utils/haptics';
 import { useAuthStore } from '@/store/auth-store';
 import { useSubjects, useCreateSubject, queryKeys, useInvalidate } from '@/hooks/use-queries';
 import * as subjectsService from '@/services/subjects';
@@ -92,7 +93,7 @@ export default function CoursesScreen() {
   };
 
   const confirmDelete = (subject: Subject) => {
-    Alert.alert('Supprimer la matière', `Supprimer ${subject.name} ? Son contenu sera masqué, avec confirmation.`, [
+    showAlert('Supprimer la matière', `Supprimer ${subject.name} ? Son contenu sera masqué, avec confirmation.`, [
       { text: 'Annuler', style: 'cancel' },
       {
         text: 'Supprimer',
@@ -156,22 +157,36 @@ export default function CoursesScreen() {
           data={subjects ?? []}
           keyExtractor={(item) => item.id}
           contentContainerStyle={styles.list}
-          renderItem={({ item }) => (
-            <Swipeable
-              renderRightActions={() => (
-                <View style={styles.swipeActions}>
-                  <Pressable onPress={() => openEdit(item)} accessibilityLabel={`Modifier ${item.name}`} style={[styles.swipeAction, { backgroundColor: colors.backgroundSecondary }]}>
-                    <Text style={[styles.swipeText, { color: colors.primary }]}>Modifier</Text>
-                  </Pressable>
-                  <Pressable onPress={() => confirmDelete(item)} accessibilityLabel={`Supprimer ${item.name}`} style={[styles.swipeAction, { backgroundColor: colors.backgroundSecondary }]}>
-                    <Text style={[styles.swipeText, { color: colors.error }]}>Supprimer</Text>
-                  </Pressable>
+          renderItem={({ item }) => {
+            const card = <SubjectCard subject={item} onPress={() => router.push(`/subject/${item.id}`)} />;
+            if (Platform.OS === 'web') {
+              return (
+                <View style={styles.webSubjectItem}>
+                  {card}
+                  <View style={styles.webSubjectActions}>
+                    <Button title="Modifier" variant="secondary" onPress={() => openEdit(item)} style={styles.webActionButton} />
+                    <Button title="Supprimer" variant="danger" onPress={() => confirmDelete(item)} style={styles.webActionButton} />
+                  </View>
                 </View>
-              )}
-            >
-              <SubjectCard subject={item} onPress={() => router.push(`/subject/${item.id}`)} />
-            </Swipeable>
-          )}
+              );
+            }
+            return (
+              <Swipeable
+                renderRightActions={() => (
+                  <View style={styles.swipeActions}>
+                    <Pressable onPress={() => openEdit(item)} accessibilityLabel={`Modifier ${item.name}`} style={[styles.swipeAction, { backgroundColor: colors.backgroundSecondary }]}>
+                      <Text style={[styles.swipeText, { color: colors.primary }]}>Modifier</Text>
+                    </Pressable>
+                    <Pressable onPress={() => confirmDelete(item)} accessibilityLabel={`Supprimer ${item.name}`} style={[styles.swipeAction, { backgroundColor: colors.backgroundSecondary }]}>
+                      <Text style={[styles.swipeText, { color: colors.error }]}>Supprimer</Text>
+                    </Pressable>
+                  </View>
+                )}
+              >
+                {card}
+              </Swipeable>
+            );
+          }}
         />
       )}
 
@@ -306,6 +321,9 @@ const styles = StyleSheet.create({
   swipeActions: { flexDirection: 'row', gap: space.sm, marginBottom: space.md },
   swipeAction: { minWidth: 88, alignItems: 'center', justifyContent: 'center', padding: space.md, borderRadius: radius.small },
   swipeText: { ...typography.caption, fontWeight: '600' },
+  webSubjectItem: { gap: space.sm },
+  webSubjectActions: { flexDirection: 'row', gap: space.sm },
+  webActionButton: { flex: 1 },
   modalOverlay: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: space.xxl },
   modal: { borderRadius: radius.modal, padding: space.xxl, width: '100%', maxHeight: '92%' },
   modalTitle: { ...typography.h2, marginBottom: space.xl },

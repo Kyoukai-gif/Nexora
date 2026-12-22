@@ -18,15 +18,28 @@ Application mobile EdTech de révision scolaire intelligente. Novia importe les 
 
 React Native · Expo · expo-router · TypeScript strict · Reanimated · React Hook Form + Zod · TanStack Query · Zustand · Supabase (PostgreSQL, Auth, Storage, RLS, Edge Functions) · LLM provider-agnostic · Vitest.
 
-## Démarrage
+## Démarrage rapide
+
+### Navigateur
 
 ```bash
-npm install
+npm ci
 cp .env.example .env
-npx expo start
+npm run web
 ```
 
-Renseigne `EXPO_PUBLIC_SUPABASE_URL` et `EXPO_PUBLIC_SUPABASE_ANON_KEY`. Les clés de modèles de langage restent uniquement dans les Edge Functions.
+Dans `.env`, renseigne `EXPO_PUBLIC_SUPABASE_URL` et `EXPO_PUBLIC_SUPABASE_ANON_KEY`, puis ouvre l’adresse locale affichée par Expo. La commande équivalente est `npx expo start --web`.
+
+### Mobile
+
+```bash
+npm ci
+npm run android
+# ou
+npm run ios
+```
+
+Les clés de modèles de langage restent uniquement dans les Edge Functions.
 
 Backend :
 
@@ -46,6 +59,8 @@ Applique les migrations dans l’ordre, notamment `0002_novia_spec.sql` pour les
 | `npm run typecheck` | TypeScript strict |
 | `npm test` | Tests unitaires Vitest |
 | `npm run start` | Expo dev server |
+| `npm run web` | Expo Web dev server |
+| `npm run export:web` | Build de vérification Expo Web |
 
 ## Architecture
 
@@ -60,7 +75,7 @@ Applique les migrations dans l’ordre, notamment `0002_novia_spec.sql` pour les
 ## Configuration externe requise
 
 - Supabase Auth, Storage et Edge Functions doivent être configurés pour les données et l’IA.
-- Les providers Google/Apple doivent être activés dans Supabase Auth.
+- Les providers Google/Apple doivent être activés dans Supabase Auth. Pour le web, ajoute aussi l’URL locale d’Expo et ton domaine aux URLs de redirection autorisées.
 - StoreKit/Play Billing ou RevenueCat doit être connecté côté serveur pour les achats ; l’interface n’active aucun droit sans confirmation du paiement.
 - Aucun secret ne doit être publié dans GitHub.
 

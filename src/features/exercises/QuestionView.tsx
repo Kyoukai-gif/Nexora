@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { useMemo } from 'react';
 import { View, Text, StyleSheet, Pressable, TextInput } from 'react-native';
 import { Eye } from 'lucide-react-native';
-import * as Haptics from 'expo-haptics';
+import * as Haptics from '@/utils/haptics';
 import { typography, radius, space, useTheme } from '@/theme';
 import type { ExerciseType } from '@/domain/types';
 

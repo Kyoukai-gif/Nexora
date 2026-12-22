@@ -1,3 +1,4 @@
+import { Platform } from 'react-native';
 import * as Linking from 'expo-linking';
 import * as WebBrowser from 'expo-web-browser';
 import { getSupabase } from '@/infrastructure/supabase';
@@ -22,6 +23,17 @@ export async function signIn(email: string, password: string): Promise<void> {
 
 export async function signInWithProvider(provider: 'google' | 'apple'): Promise<boolean> {
   const supabase = getSupabase();
+  if (Platform.OS === 'web') {
+    if (typeof window === 'undefined') throw new AppError('unauthorized', 'La connexion OAuth nécessite un navigateur.');
+    const { data, error } = await supabase.auth.signInWithOAuth({
+      provider,
+      options: { redirectTo: `${window.location.origin}/` },
+    });
+    if (error) throw toAppError(error);
+    if (!data.url) throw new AppError('unauthorized', 'Le fournisseur de connexion n’a pas renvoyé d’URL valide.');
+    window.location.assign(data.url);
+    return false;
+  }
   const redirectTo = Linking.createURL('/', { scheme: 'novia' });
   const { data, error } = await supabase.auth.signInWithOAuth({
     provider,

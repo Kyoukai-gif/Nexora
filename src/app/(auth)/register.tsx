@@ -4,7 +4,7 @@ import { Link, useLocalSearchParams, useRouter } from 'expo-router';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import * as Haptics from 'expo-haptics';
+import * as Haptics from '@/utils/haptics';
 import { signUp } from '@/services/auth';
 import { toAppError } from '@/core/errors';
 import { REQUIRED_PARENTAL_CONSENT_AGE } from '@/infrastructure/entitlements';

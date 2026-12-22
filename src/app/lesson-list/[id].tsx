@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { View, Text, StyleSheet, FlatList, Modal } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Plus } from 'lucide-react-native';
-import * as Haptics from 'expo-haptics';
+import * as Haptics from '@/utils/haptics';
 import { useQueryClient } from '@tanstack/react-query';
 import { useLessons, queryKeys } from '@/hooks/use-queries';
 import { useAuthStore } from '@/store/auth-store';

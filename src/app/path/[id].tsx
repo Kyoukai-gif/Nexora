@@ -3,7 +3,7 @@ import { View, Text, StyleSheet, ScrollView, Pressable } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Lock, CheckCircle2, Play } from 'lucide-react-native';
-import * as Haptics from 'expo-haptics';
+import * as Haptics from '@/utils/haptics';
 import { useAuthStore } from '@/store/auth-store';
 import { useActivities, useModules, usePaths, useAssessments } from '@/hooks/use-queries';
 import { computePathProgress } from '@/services/paths';

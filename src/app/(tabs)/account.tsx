@@ -1,5 +1,6 @@
 import React from 'react';
-import { View, Text, StyleSheet, ScrollView, Alert } from 'react-native';
+import { View, Text, StyleSheet, ScrollView } from 'react-native';
+import { showAlert } from '@/utils/dialog';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { Bell, ChevronRight, LogOut, Settings, ShieldAlert, Sparkles } from 'lucide-react-native';
@@ -21,7 +22,7 @@ export default function AccountScreen() {
   const rank = profile ? rankFromXp(profile.totalXp) : null;
 
   const confirmDelete = () => {
-    Alert.alert(
+    showAlert(
       'Supprimer mes données',
       'Toutes tes données (cours, parcours, statistiques) seront définitivement supprimées. Continuer ?',
       [
@@ -34,7 +35,7 @@ export default function AccountScreen() {
               await deleteAccountData();
               await signOut();
             } catch (cause) {
-              Alert.alert('Erreur', toAppError(cause).userMessage);
+              showAlert('Erreur', toAppError(cause).userMessage);
             }
           },
         },
@@ -43,7 +44,7 @@ export default function AccountScreen() {
   };
 
   const confirmSignOut = () => {
-    Alert.alert('Se déconnecter', 'Veux-tu te déconnecter ?', [
+    showAlert('Se déconnecter', 'Veux-tu te déconnecter ?', [
       { text: 'Annuler', style: 'cancel' },
       { text: 'Se déconnecter', style: 'destructive', onPress: () => void signOut() },
     ]);

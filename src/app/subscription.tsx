@@ -1,5 +1,6 @@
 import React from 'react';
-import { View, Text, StyleSheet, ScrollView, Alert } from 'react-native';
+import { View, Text, StyleSheet, ScrollView } from 'react-native';
+import { showAlert } from '@/utils/dialog';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Check } from 'lucide-react-native';
 import { useAuthStore } from '@/store/auth-store';
@@ -17,7 +18,7 @@ export default function SubscriptionScreen() {
 
   const choose = (plan: Plan) => {
     if (plan === currentPlan) return;
-    Alert.alert(
+    showAlert(
       'Paiement non configuré',
       `Le changement vers ${plan === 'free' ? 'GRATUIT' : plan === 'pro' ? 'PRO' : 'PREMIUM'} nécessite le service de paiement de la plateforme. Aucun abonnement ni droit n’a été modifié. Configure StoreKit/Play Billing ou RevenueCat côté serveur pour activer ce parcours réel.`,
       [{ text: 'Compris' }],

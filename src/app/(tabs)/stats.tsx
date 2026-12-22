@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import { View, Text, StyleSheet, ScrollView, Dimensions } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Circle, G, Line, Polyline, Rect, Text as SvgText } from 'react-native-svg';
 import { useAuthStore } from '@/store/auth-store';
@@ -10,8 +10,6 @@ import { estimateGrade, type MasteryDatum } from '@/domain/grade-estimation';
 import { colors, typography, radius, space, useTheme } from '@/theme';
 import { Card, Badge, SkeletonList, EmptyState, ProgressBar } from '@/components/ui';
 import { NoviaHeader } from '@/components/novia/NoviaHeader';
-
-const CHART_W = Dimensions.get('window').width - 64;
 
 export default function StatsScreen() {
   const styles = useStatsStyles();
@@ -242,12 +240,14 @@ function DonutChart({ counts }: { counts: number[] }) {
 
 function BarChart({ scores }: { scores: Array<{ score: number; level: string }> }) {
   const styles = useStatsStyles();
+  const { width } = useWindowDimensions();
   const barW = 24;
   const gap = 12;
   const height = 100;
+  const chartWidth = Math.max(120, Math.min(width - 64, scores.length * (barW + gap)));
   return (
     <View style={styles.barChart}>
-      <Svg width={Math.min(CHART_W, scores.length * (barW + gap))} height={height + 20}>
+      <Svg width={chartWidth} height={height + 20}>
         {scores.map((s, i) => {
           const h = (s.score / 100) * height;
           const color = s.level === 'mastered' ? colors.success : s.level === 'acquired' || s.level === 'in_progress' ? colors.primary : s.level === 'fragile' ? colors.warning : colors.border;

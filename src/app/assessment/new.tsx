@@ -3,7 +3,7 @@ import { View, Text, StyleSheet, ScrollView, Pressable, Platform } from 'react-n
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import DateTimePicker from '@react-native-community/datetimepicker';
-import * as Haptics from 'expo-haptics';
+import * as Haptics from '@/utils/haptics';
 import { useAuthStore } from '@/store/auth-store';
 import { useSubjectLessons, useGeneratePath, usePaths, useSubscription } from '@/hooks/use-queries';
 import * as assessmentsService from '@/services/assessments';
@@ -26,6 +26,8 @@ export default function NewAssessmentScreen() {
   const [error, setError] = useState<string | null>(null);
   const [title, setTitle] = useState('');
   const [date, setDate] = useState(new Date(Date.now() + 7 * 86_400_000));
+  const [dateInput, setDateInput] = useState(date.toISOString().slice(0, 10));
+  const [dateValid, setDateValid] = useState(true);
   const [showDatePicker, setShowDatePicker] = useState(false);
   const [targetGrade, setTargetGrade] = useState(14);
   const [difficulty, setDifficulty] = useState(5);
@@ -66,6 +68,21 @@ export default function NewAssessmentScreen() {
   const toggleDay = (day: number) => {
     setAvailableDays((previous) => previous.includes(day) ? previous.filter((item) => item !== day) : [...previous, day].sort());
   };
+  const updateDate = (value: Date) => {
+    setDate(value);
+    setDateInput(value.toISOString().slice(0, 10));
+    setDateValid(true);
+  };
+  const updateDateInput = (value: string) => {
+    setDateInput(value);
+    const parsed = new Date(`${value}T00:00:00.000Z`);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(value) || Number.isNaN(parsed.getTime())) {
+      setDateValid(false);
+      return;
+    }
+    setDate(parsed);
+    setDateValid(true);
+  };
   const restDate = (offset: number) => {
     const value = new Date(date);
     value.setDate(value.getDate() - offset);
@@ -80,7 +97,9 @@ export default function NewAssessmentScreen() {
     ? selectedRows.length > 0
     : step === 2
       ? title.trim().length > 0
-      : step === 4
+      : step === 3
+        ? dateValid
+        : step === 4
         ? availableDays.length > 0
         : true;
 
@@ -170,21 +189,33 @@ export default function NewAssessmentScreen() {
         {step === 3 ? (
           <>
             <Text style={[styles.title, { color: colors.textPrimary }]}>Quand auras-tu ce contrôle ?</Text>
-            <Text style={[styles.label, { color: colors.textSecondary }]}>Date du contrôle</Text>
-            <Pressable onPress={() => setShowDatePicker(true)} style={[styles.dateButton, { backgroundColor: colors.surface, borderColor: colors.border }]} accessibilityLabel="Choisir la date">
-              <Text style={[styles.dateText, { color: colors.textPrimary }]}>{date.toLocaleDateString('fr-FR')}</Text>
-            </Pressable>
-            {showDatePicker ? (
-              <DateTimePicker
-                value={date}
-                mode="date"
-                display={Platform.OS === 'ios' ? 'spinner' : 'default'}
-                onChange={(_event, value) => {
-                  setShowDatePicker(Platform.OS === 'ios');
-                  if (value) setDate(value);
-                }}
+            {Platform.OS === 'web' ? (
+              <TextField
+                label="Date du contrôle (AAAA-MM-JJ)"
+                value={dateInput}
+                onChangeText={updateDateInput}
+                placeholder="2026-12-31"
+                error={!dateValid ? 'Saisis une date valide au format AAAA-MM-JJ.' : undefined}
               />
-            ) : null}
+            ) : (
+              <>
+                <Text style={[styles.label, { color: colors.textSecondary }]}>Date du contrôle</Text>
+                <Pressable onPress={() => setShowDatePicker(true)} style={[styles.dateButton, { backgroundColor: colors.surface, borderColor: colors.border }]} accessibilityLabel="Choisir la date">
+                  <Text style={[styles.dateText, { color: colors.textPrimary }]}>{date.toLocaleDateString('fr-FR')}</Text>
+                </Pressable>
+                {showDatePicker ? (
+                  <DateTimePicker
+                    value={date}
+                    mode="date"
+                    display={Platform.OS === 'ios' ? 'spinner' : 'default'}
+                    onChange={(_event, value) => {
+                      setShowDatePicker(Platform.OS === 'ios');
+                      if (value) updateDate(value);
+                    }}
+                  />
+                ) : null}
+              </>
+            )}
           </>
         ) : null}
 

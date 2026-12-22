@@ -4,7 +4,7 @@ import { Link, useLocalSearchParams, useRouter } from 'expo-router';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import * as Haptics from 'expo-haptics';
+import * as Haptics from '@/utils/haptics';
 import { signIn } from '@/services/auth';
 import { toAppError } from '@/core/errors';
 import { colors, typography, space, useTheme } from '@/theme';

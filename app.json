@@ -20,6 +20,10 @@
       "package": "com.novia.app",
       "adaptiveIcon": { "backgroundColor": "#F7F8FC" }
     },
+    "web": {
+      "bundler": "metro",
+      "output": "single"
+    },
     "plugins": [
       "expo-router",
       [

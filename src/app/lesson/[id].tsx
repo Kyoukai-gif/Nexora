@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, Pressable, ActivityIndicator, Alert, Linking, Modal } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, Pressable, ActivityIndicator, Linking, Modal } from 'react-native';
+import { showAlert } from '@/utils/dialog';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { FileText, BrainCircuit, Plus, MoreHorizontal } from 'lucide-react-native';
-import * as Haptics from 'expo-haptics';
+import * as Haptics from '@/utils/haptics';
 import { useQueryClient } from '@tanstack/react-query';
 import { useAuthStore } from '@/store/auth-store';
 import { useDocuments, useKnowledge, useLesson, queryKeys } from '@/hooks/use-queries';
@@ -94,7 +95,7 @@ export default function LessonScreen() {
   };
 
   const confirmDelete = () => {
-    Alert.alert('Supprimer ce cours', 'Les documents et la retranscription seront supprimés. Cette action est irréversible.', [
+    showAlert('Supprimer ce cours', 'Les documents et la retranscription seront supprimés. Cette action est irréversible.', [
       { text: 'Annuler', style: 'cancel' },
       {
         text: 'Supprimer',
@@ -112,7 +113,7 @@ export default function LessonScreen() {
   };
 
   const openMenu = () => {
-    Alert.alert('Options du cours', undefined, [
+    showAlert('Options du cours', undefined, [
       { text: 'Renommer', onPress: () => { setNewTitle(lesson?.title ?? ''); setRenameVisible(true); } },
       { text: 'Supprimer', style: 'destructive', onPress: confirmDelete },
       { text: 'Annuler', style: 'cancel' },
