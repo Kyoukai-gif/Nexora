@@ -7,8 +7,8 @@ import { useQueryClient } from '@tanstack/react-query';
 import * as mistakesService from '@/services/mistakes';
 import { recurringErrorTypes } from '@/domain/errors-taxonomy';
 import { toAppError } from '@/core/errors';
-import { colors, typography, radius, space } from '@/theme';
-import { Card, Badge, Button, ScreenHeader, EmptyState, SkeletonList } from '@/components/ui';
+import { typography, radius, space, useTheme } from '@/theme';
+import { Card, Badge, Button, ScreenHeader, EmptyState, SkeletonList, ErrorBanner } from '@/components/ui';
 import type { ErrorType, ErrorResolution } from '@/domain/types';
 
 const TYPE_LABELS: Record<ErrorType, string> = {
@@ -31,9 +31,12 @@ export default function MistakesScreen() {
   const userId = useAuthStore((s) => s.userId);
   const insets = useSafeAreaInsets();
   const qc = useQueryClient();
-  const { data: errors, isLoading } = useMistakes(userId);
+  const { colors: themeColors } = useTheme();
+  const styles = useMistakesStyles();
+  const { data: errors, isLoading, isError, refetch } = useMistakes(userId);
   const [selectedType, setSelectedType] = useState<ErrorType | null>(null);
   const [validating, setValidating] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   const filtered = useMemo(
     () => (errors ?? []).filter((e) => !selectedType || e.type === selectedType),
@@ -51,17 +54,17 @@ export default function MistakesScreen() {
         await mistakesService.validateErrorConcept(ids);
         qc.invalidateQueries({ queryKey: queryKeys.mistakes(userId ?? '') });
       }
-    } catch (e) {
-      // les erreurs sont déjà reflétées par l'état des requêtes
-      void toAppError(e);
+    } catch (cause) {
+      setError(toAppError(cause).userMessage);
     } finally {
       setValidating(false);
     }
   };
 
   return (
-    <View style={[styles.safe, { paddingTop: insets.top }]}>
+    <View style={[styles.safe, { paddingTop: insets.top, backgroundColor: themeColors.background }]}>
       <ScreenHeader title="Mes erreurs" subtitle="Chaque erreur est retravaillée jusqu'à maîtrise vérifiée" />
+      {error ? <View style={styles.body}><ErrorBanner message={error} onDismiss={() => setError(null)} /></View> : null}
       {recurring.length > 0 ? (
         <View style={styles.recurringWrap}>
           <Text style={styles.recurringLabel}>Récurrentes :</Text>
@@ -80,6 +83,10 @@ export default function MistakesScreen() {
 
       {isLoading ? (
         <View style={styles.body}><SkeletonList rows={5} /></View>
+      ) : isError ? (
+        <View style={styles.body}>
+          <EmptyState title="Erreurs indisponibles" description="Vérifie ta connexion puis réessaie." actionLabel="Réessayer" onAction={() => void refetch()} />
+        </View>
       ) : filtered.length === 0 ? (
         <View style={styles.body}>
           <EmptyState
@@ -116,7 +123,9 @@ export default function MistakesScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+function useMistakesStyles() {
+  const { colors } = useTheme();
+  return useMemo(() => StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.background },
   body: { padding: space.xl },
   list: { padding: space.xl, gap: space.md, paddingBottom: space.xxxl },
@@ -130,4 +139,5 @@ const styles = StyleSheet.create({
   explanation: { ...typography.small, color: colors.textSecondary },
   validations: { ...typography.caption, color: colors.primary, marginTop: space.sm },
   date: { ...typography.caption, color: colors.textTertiary, marginTop: space.sm },
-});
+  }), [colors]);
+}

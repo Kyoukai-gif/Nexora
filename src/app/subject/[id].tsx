@@ -3,48 +3,58 @@ import { View, Text, StyleSheet, FlatList, Modal } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Plus, FilePlus2 } from 'lucide-react-native';
-import { useChapters, useLessons, useSubjectAssessments, useCreateChapter, queryKeys, useInvalidate } from '@/hooks/use-queries';
+import { useChapters, useSubjectAssessments, useCreateChapter, useSubjects } from '@/hooks/use-queries';
 import { useAuthStore } from '@/store/auth-store';
-import { colors, typography, radius, space } from '@/theme';
-import { Card, Badge, EmptyState, SkeletonList, Button, TextField, ScreenHeader, ProgressBar } from '@/components/ui';
+import { toAppError } from '@/core/errors';
+import { radius, space, typography, useTheme } from '@/theme';
+import { Card, Badge, EmptyState, SkeletonList, Button, TextField, ScreenHeader, ErrorBanner } from '@/components/ui';
 import type { Chapter } from '@/types/models';
 
 export default function SubjectScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const userId = useAuthStore((s) => s.userId);
-  const { data: chapters, isLoading } = useChapters(id);
+  const { colors } = useTheme();
+  const userId = useAuthStore((state) => state.userId);
+  const { data: chapters, isLoading, isError, refetch } = useChapters(id);
+  const { data: subjects } = useSubjects(userId);
   const { data: assessments } = useSubjectAssessments(id);
   const createChapter = useCreateChapter(id, userId ?? '');
-  const invalidate = useInvalidate();
   const [modalVisible, setModalVisible] = useState(false);
   const [name, setName] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const subject = (subjects ?? []).find((item) => item.id === id);
 
   const submit = async () => {
-    if (!name.trim()) return;
-    await createChapter.mutateAsync({ name: name.trim(), orderIndex: (chapters ?? []).length });
-    setName('');
-    setModalVisible(false);
+    if (!name.trim() || !userId) return;
+    setError(null);
+    try {
+      await createChapter.mutateAsync({ name: name.trim(), orderIndex: (chapters ?? []).length });
+      setName('');
+      setModalVisible(false);
+    } catch (cause) {
+      setError(toAppError(cause).userMessage);
+    }
   };
 
   return (
-    <View style={[styles.safe, { paddingTop: insets.top }]}>
+    <View style={[styles.safe, { paddingTop: insets.top, backgroundColor: colors.background }]}>
       <ScreenHeader
-        title="Chapitres"
-        subtitle={assessments && assessments.length > 0 ? `${assessments.length} contrôle(s) lié(s)` : 'Organisez vos leçons'}
-        right={
-          undefined
-        }
+        title={subject?.name ?? 'Matière'}
+        subtitle={subject ? `Difficulté professeur ${subject.difficulty}/10 · ${assessments?.length ?? 0} contrôle(s)` : 'Organise tes cours'}
       />
       {isLoading ? (
         <View style={styles.body}><SkeletonList rows={4} /></View>
+      ) : isError ? (
+        <View style={styles.body}>
+          <EmptyState title="Matière indisponible" description="Vérifie ta connexion puis réessaie." actionLabel="Réessayer" onAction={() => void refetch()} />
+        </View>
       ) : (chapters ?? []).length === 0 ? (
         <View style={styles.body}>
           <EmptyState
-            title="Aucun chapitre"
-            description="Créez un chapitre, puis ajoutez vos leçons et importez vos documents de cours."
-            actionLabel="Nouveau chapitre"
+            title="Aucun cours pour le moment."
+            description="Ajoute un cours ou un chapitre, puis importe tes leçons et documents."
+            actionLabel="+ Ajouter un cours"
             onAction={() => setModalVisible(true)}
           />
         </View>
@@ -59,10 +69,10 @@ export default function SubjectScreen() {
 
       <View style={[styles.footer, { paddingBottom: insets.bottom + space.lg }]}>
         <View style={styles.footerButtons}>
-          <View style={{ flex: 1 }}>
-            <Button title="Nouveau chapitre" variant="secondary" onPress={() => setModalVisible(true)} icon={<Plus size={18} color={colors.primary} />} />
+          <View style={styles.footerButton}>
+            <Button title="+ Ajouter un cours" variant="secondary" onPress={() => setModalVisible(true)} icon={<Plus size={18} color={colors.primary} />} />
           </View>
-          <View style={{ flex: 1 }}>
+          <View style={styles.footerButton}>
             <Button
               title="Créer un contrôle"
               onPress={() => router.push({ pathname: '/assessment/new', params: { subjectId: id } })}
@@ -72,12 +82,13 @@ export default function SubjectScreen() {
         </View>
       </View>
 
-      <Modal visible={modalVisible} transparent animationType="fade" onRequestClose={() => setModalVisible(false)}>
-        <View style={styles.modalOverlay}>
-          <View style={styles.modal}>
-            <Text style={styles.modalTitle}>Nouveau chapitre</Text>
-            <TextField label="Nom du chapitre" placeholder="La Guerre froide" value={name} onChangeText={setName} autoFocus />
-            <Button title="Créer" onPress={submit} loading={createChapter.isPending} disabled={!name.trim()} />
+      <Modal visible={modalVisible} transparent animationType="slide" onRequestClose={() => setModalVisible(false)}>
+        <View style={[styles.modalOverlay, { backgroundColor: colors.overlay }]}>
+          <View style={[styles.modal, { backgroundColor: colors.surface }]}>
+            <Text style={[styles.modalTitle, { color: colors.textPrimary }]}>Nouveau cours / chapitre</Text>
+            {error ? <ErrorBanner message={error} onDismiss={() => setError(null)} /> : null}
+            <TextField label="Nom" placeholder="La Guerre froide" value={name} onChangeText={setName} autoFocus />
+            <Button title="Ajouter" onPress={() => void submit()} loading={createChapter.isPending} disabled={!name.trim()} />
             <Button title="Annuler" variant="ghost" onPress={() => setModalVisible(false)} style={{ marginTop: space.sm }} />
           </View>
         </View>
@@ -87,13 +98,17 @@ export default function SubjectScreen() {
 }
 
 function ChapterCard({ chapter, index, onPress }: { chapter: Chapter; index: number; onPress: () => void }) {
+  const { colors } = useTheme();
   return (
-    <Card onPress={onPress} style={styles.chapterCard}>
+    <Card onPress={onPress} style={styles.chapterCard} accessibilityLabel={`Ouvrir ${chapter.name}`}>
       <View style={styles.row}>
-        <View style={styles.indexBadge}>
-          <Text style={styles.indexText}>{index + 1}</Text>
+        <View style={[styles.indexBadge, { backgroundColor: colors.primarySoft }]}>
+          <Text style={[styles.indexText, { color: colors.primary }]}>{index + 1}</Text>
         </View>
-        <Text style={styles.chapterName}>{chapter.name}</Text>
+        <View style={styles.chapterText}>
+          <Text style={[styles.chapterName, { color: colors.textPrimary }]}>{chapter.name}</Text>
+          <Text style={[styles.chapterMeta, { color: colors.textSecondary }]}>Ouvrir les leçons et les documents</Text>
+        </View>
         <Badge label="Ouvrir" tone="primary" />
       </View>
     </Card>
@@ -101,19 +116,20 @@ function ChapterCard({ chapter, index, onPress }: { chapter: Chapter; index: num
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: colors.background },
+  safe: { flex: 1 },
   body: { padding: space.xl },
   list: { padding: space.xl, gap: space.md },
   chapterCard: {},
   row: { flexDirection: 'row', alignItems: 'center', gap: space.lg },
-  indexBadge: {
-    width: 32, height: 32, borderRadius: 16, backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center',
-  },
-  indexText: { ...typography.bodyMedium, color: colors.primary, fontWeight: '700' },
-  chapterName: { ...typography.h3, color: colors.textPrimary, flex: 1 },
+  indexBadge: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
+  indexText: { ...typography.bodyMedium, fontWeight: '700' },
+  chapterText: { flex: 1, gap: 4 },
+  chapterName: { ...typography.h3 },
+  chapterMeta: { ...typography.caption },
   footer: { paddingHorizontal: space.xl },
   footerButtons: { flexDirection: 'row', gap: space.md },
-  modalOverlay: { flex: 1, backgroundColor: colors.overlay, alignItems: 'center', justifyContent: 'center', padding: space.xxl },
-  modal: { backgroundColor: colors.surface, borderRadius: radius.xl, padding: space.xxl, width: '100%' },
-  modalTitle: { ...typography.h2, color: colors.textPrimary, marginBottom: space.xl },
+  footerButton: { flex: 1 },
+  modalOverlay: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: space.xxl },
+  modal: { borderRadius: radius.modal, padding: space.xxl, width: '100%' },
+  modalTitle: { ...typography.h2, marginBottom: space.xl },
 });

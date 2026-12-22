@@ -5,44 +5,55 @@ import { Plus } from 'lucide-react-native';
 import * as Haptics from 'expo-haptics';
 import { useQueryClient } from '@tanstack/react-query';
 import { useLessons, queryKeys } from '@/hooks/use-queries';
+import { useAuthStore } from '@/store/auth-store';
 import * as lessonsService from '@/services/lessons';
 import { toAppError } from '@/core/errors';
-import { colors, typography, radius, space } from '@/theme';
-import { Card, Badge, EmptyState, SkeletonList, Button, TextField, ScreenHeader } from '@/components/ui';
-import type { Lesson } from '@/types/models';
+import { radius, space, typography, useTheme } from '@/theme';
+import { Card, Badge, EmptyState, SkeletonList, Button, TextField, ScreenHeader, ErrorBanner } from '@/components/ui';
 
 export default function LessonListScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const qc = useQueryClient();
-  const { data: lessons, isLoading } = useLessons(id);
+  const { colors } = useTheme();
+  const userId = useAuthStore((state) => state.userId);
+  const { data: lessons, isLoading, isError, refetch } = useLessons(id);
   const [modalVisible, setModalVisible] = useState(false);
   const [title, setTitle] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const [creating, setCreating] = useState(false);
 
   const submit = async () => {
-    if (!title.trim()) return;
+    if (!title.trim() || !userId) return;
+    setCreating(true);
+    setError(null);
     try {
-      await lessonsService.createLesson(id, (lessons?.[0]?.userId) ?? '', title.trim(), (lessons ?? []).length);
-      qc.invalidateQueries({ queryKey: queryKeys.lessons(id) });
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      await lessonsService.createLesson(id, userId, title.trim(), (lessons ?? []).length);
+      await qc.invalidateQueries({ queryKey: queryKeys.lessons(id) });
+      await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       setTitle('');
       setModalVisible(false);
-    } catch (e) {
-      setError(toAppError(e).userMessage);
+    } catch (cause) {
+      setError(toAppError(cause).userMessage);
+    } finally {
+      setCreating(false);
     }
   };
 
   return (
-    <View style={styles.safe}>
-      <ScreenHeader title="Leçons" subtitle="Sélectionnez une leçon pour importer vos documents" />
+    <View style={[styles.safe, { backgroundColor: colors.background }]}>
+      <ScreenHeader title="Leçons" subtitle="Sélectionne une leçon pour importer tes documents" />
       {isLoading ? (
         <View style={styles.body}><SkeletonList rows={4} /></View>
+      ) : isError ? (
+        <View style={styles.body}>
+          <EmptyState title="Leçons indisponibles" description="Vérifie ta connexion puis réessaie." actionLabel="Réessayer" onAction={() => void refetch()} />
+        </View>
       ) : (lessons ?? []).length === 0 ? (
         <View style={styles.body}>
           <EmptyState
             title="Aucune leçon"
-            description="Ajoutez une leçon, puis importez des photos ou PDF de cours."
+            description="Ajoute une leçon, puis importe des photos ou PDF de cours."
             actionLabel="Nouvelle leçon"
             onAction={() => setModalVisible(true)}
           />
@@ -53,22 +64,24 @@ export default function LessonListScreen() {
           keyExtractor={(item) => item.id}
           contentContainerStyle={styles.list}
           renderItem={({ item, index }) => (
-            <Card onPress={() => router.push(`/lesson/${item.id}`)}>
+            <Card onPress={() => router.push(`/lesson/${item.id}`)} accessibilityLabel={`Ouvrir ${item.title}`}>
               <View style={styles.row}>
-                <Text style={styles.index}>{index + 1}</Text>
-                <View style={{ flex: 1 }}>
-                  <Text style={styles.title}>{item.title}</Text>
-                  <Text style={styles.sub}>
+                <Text style={[styles.index, { color: colors.textTertiary }]}>{index + 1}</Text>
+                <View style={styles.lessonText}>
+                  <Text style={[styles.title, { color: colors.textPrimary }]}>{item.title}</Text>
+                  <Text style={[styles.sub, { color: colors.textSecondary }]}>
                     {item.aiAnalysisStatus === 'done'
                       ? 'Analyse IA terminée'
                       : item.aiAnalysisStatus === 'processing'
                         ? 'Analyse IA en cours…'
-                        : 'À importer'}
+                        : item.aiAnalysisStatus === 'failed'
+                          ? 'Analyse en échec — originale conservée'
+                          : 'À importer'}
                   </Text>
                 </View>
                 <Badge
-                  label={item.aiAnalysisStatus === 'done' ? 'Prêt' : item.aiAnalysisStatus === 'processing' ? 'IA…' : 'À faire'}
-                  tone={item.aiAnalysisStatus === 'done' ? 'success' : item.aiAnalysisStatus === 'processing' ? 'warning' : 'neutral'}
+                  label={item.aiAnalysisStatus === 'done' ? 'Prêt' : item.aiAnalysisStatus === 'processing' ? 'IA…' : item.aiAnalysisStatus === 'failed' ? 'Échec' : 'À faire'}
+                  tone={item.aiAnalysisStatus === 'done' ? 'success' : item.aiAnalysisStatus === 'processing' ? 'warning' : item.aiAnalysisStatus === 'failed' ? 'error' : 'neutral'}
                 />
               </View>
             </Card>
@@ -80,13 +93,13 @@ export default function LessonListScreen() {
         <Button title="Nouvelle leçon" onPress={() => setModalVisible(true)} icon={<Plus size={18} color={colors.white} />} />
       </View>
 
-      <Modal visible={modalVisible} transparent animationType="fade" onRequestClose={() => setModalVisible(false)}>
-        <View style={styles.modalOverlay}>
-          <View style={styles.modal}>
-            <Text style={styles.modalTitle}>Nouvelle leçon</Text>
-            {error ? <Text style={styles.error}>{error}</Text> : null}
+      <Modal visible={modalVisible} transparent animationType="slide" onRequestClose={() => setModalVisible(false)}>
+        <View style={[styles.modalOverlay, { backgroundColor: colors.overlay }]}>
+          <View style={[styles.modal, { backgroundColor: colors.surface }]}>
+            <Text style={[styles.modalTitle, { color: colors.textPrimary }]}>Nouvelle leçon</Text>
+            {error ? <ErrorBanner message={error} onDismiss={() => setError(null)} /> : null}
             <TextField label="Titre" placeholder="L'URSS de Staline" value={title} onChangeText={setTitle} autoFocus />
-            <Button title="Créer" onPress={submit} disabled={!title.trim()} />
+            <Button title="Créer" onPress={() => void submit()} loading={creating} disabled={!title.trim()} />
             <Button title="Annuler" variant="ghost" onPress={() => setModalVisible(false)} style={{ marginTop: space.sm }} />
           </View>
         </View>
@@ -96,16 +109,16 @@ export default function LessonListScreen() {
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: colors.background },
+  safe: { flex: 1 },
   body: { padding: space.xl },
   list: { padding: space.xl, gap: space.md },
   row: { flexDirection: 'row', alignItems: 'center', gap: space.lg },
-  index: { ...typography.bodyMedium, color: colors.textTertiary, width: 20 },
-  title: { ...typography.h3, color: colors.textPrimary },
-  sub: { ...typography.small, color: colors.textSecondary, marginTop: 2 },
+  index: { ...typography.bodyMedium, width: 20 },
+  lessonText: { flex: 1, gap: 2 },
+  title: { ...typography.h3 },
+  sub: { ...typography.small },
   footer: { paddingHorizontal: space.xl, paddingBottom: space.xxl },
-  modalOverlay: { flex: 1, backgroundColor: colors.overlay, alignItems: 'center', justifyContent: 'center', padding: space.xxl },
-  modal: { backgroundColor: colors.surface, borderRadius: radius.xl, padding: space.xxl, width: '100%' },
-  modalTitle: { ...typography.h2, color: colors.textPrimary, marginBottom: space.xl },
-  error: { ...typography.small, color: colors.error, marginBottom: space.md },
+  modalOverlay: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: space.xxl },
+  modal: { borderRadius: radius.modal, padding: space.xxl, width: '100%' },
+  modalTitle: { ...typography.h2, marginBottom: space.xl },
 });

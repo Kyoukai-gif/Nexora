@@ -5,114 +5,118 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import * as Haptics from 'expo-haptics';
 import { useAuthStore } from '@/store/auth-store';
-import { useChapters, useLessons, useGeneratePath, useKnowledge, usePaths } from '@/hooks/use-queries';
+import { useSubjectLessons, useGeneratePath, usePaths, useSubscription } from '@/hooks/use-queries';
 import * as assessmentsService from '@/services/assessments';
-import * as lessonsService from '@/services/lessons';
 import { toAppError } from '@/core/errors';
-import { canCreatePath } from '@/infrastructure/entitlements';
+import { canCreatePath, type Plan } from '@/infrastructure/entitlements';
 import { estimateWorkload } from '@/domain/scheduler';
-import { colors, typography, radius, space } from '@/theme';
-import { Button, TextField, ScreenHeader, ErrorBanner, Card, Badge, ProgressBar } from '@/components/ui';
-import type { SchedulableConcept } from '@/domain/types';
+import { radius, space, typography, useTheme } from '@/theme';
+import { Button, TextField, ScreenHeader, ErrorBanner, Card, Badge, ProgressBar, SkeletonList } from '@/components/ui';
 
 const DAY_LABELS = ['D', 'L', 'M', 'M', 'J', 'V', 'S'];
+const TOTAL_STEPS = 7;
 
 export default function NewAssessmentScreen() {
   const { subjectId } = useLocalSearchParams<{ subjectId: string }>();
-  const userId = useAuthStore((s) => s.userId);
+  const userId = useAuthStore((state) => state.userId);
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const { colors } = useTheme();
   const [step, setStep] = useState(1);
   const [error, setError] = useState<string | null>(null);
-
   const [title, setTitle] = useState('');
   const [date, setDate] = useState(new Date(Date.now() + 7 * 86_400_000));
   const [showDatePicker, setShowDatePicker] = useState(false);
   const [targetGrade, setTargetGrade] = useState(14);
+  const [difficulty, setDifficulty] = useState(5);
   const [masteryTarget, setMasteryTarget] = useState<'discover' | 'understand' | 'apply' | 'master'>('apply');
   const [dailyMinutes, setDailyMinutes] = useState(45);
   const [sessionMinutes, setSessionMinutes] = useState(25);
   const [availableDays, setAvailableDays] = useState<number[]>([1, 2, 3, 4, 5]);
   const [restDays, setRestDays] = useState<string[]>([]);
   const [selectedLessons, setSelectedLessons] = useState<string[]>([]);
-  const [lessonMeta, setLessonMeta] = useState<Record<string, SchedulableConcept>>({});
+  const [instructions, setInstructions] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
-  const { data: chapters } = useChapters(subjectId);
+  const { data: lessons, isLoading: loadingLessons } = useSubjectLessons(subjectId);
   const { data: paths } = usePaths(userId);
+  const { data: subscription } = useSubscription(userId);
   const generatePath = useGeneratePath();
-
+  const selectedRows = useMemo(
+    () => (lessons ?? []).filter((lesson) => selectedLessons.includes(lesson.id)),
+    [lessons, selectedLessons],
+  );
   const concepts = useMemo(
-    () => Object.values(lessonMeta),
-    [lessonMeta],
+    () => selectedRows.map((lesson) => ({
+      conceptId: lesson.id,
+      label: lesson.title,
+      weight: 3,
+      difficulty: lesson.difficulty,
+      estimatedMinutes: lesson.estimatedMinutes,
+      masteryScore: 0,
+      prerequisites: lesson.prerequisites,
+    })),
+    [selectedRows],
   );
-
-  const totalMinutes = estimateWorkload(
-    concepts.map((c) => ({ ...c, masteryScore: 0 })),
-  );
+  const totalMinutes = estimateWorkload(concepts);
 
   const toggleLesson = (lessonId: string) => {
-    setSelectedLessons((prev) =>
-      prev.includes(lessonId) ? prev.filter((l) => l !== lessonId) : [...prev, lessonId],
-    );
+    setSelectedLessons((previous) => previous.includes(lessonId) ? previous.filter((id) => id !== lessonId) : [...previous, lessonId]);
   };
-
   const toggleDay = (day: number) => {
-    setAvailableDays((prev) =>
-      prev.includes(day) ? prev.filter((d) => d !== day) : [...prev, day].sort(),
-    );
+    setAvailableDays((previous) => previous.includes(day) ? previous.filter((item) => item !== day) : [...previous, day].sort());
   };
-
   const restDate = (offset: number) => {
-    const d = new Date(date);
-    d.setDate(d.getDate() - offset);
-    return d.toISOString().slice(0, 10);
+    const value = new Date(date);
+    value.setDate(value.getDate() - offset);
+    return value.toISOString().slice(0, 10);
   };
-
   const toggleRestDay = (offset: number) => {
     const iso = restDate(offset);
-    setRestDays((prev) => (prev.includes(iso) ? prev.filter((r) => r !== iso) : [...prev, iso]));
+    setRestDays((previous) => previous.includes(iso) ? previous.filter((item) => item !== iso) : [...previous, iso]);
   };
 
+  const canContinue = step === 1
+    ? selectedRows.length > 0
+    : step === 2
+      ? title.trim().length > 0
+      : step === 4
+        ? availableDays.length > 0
+        : true;
+
   const submit = async () => {
-    if (!userId || !title.trim()) return;
+    if (!userId || !title.trim() || selectedRows.length === 0) return;
     setSubmitting(true);
     setError(null);
+    let createdAssessmentId: string | null = null;
     try {
-      const lessonIds =
-        selectedLessons.length > 0
-          ? selectedLessons
-          : Object.keys(lessonMeta).length > 0
-            ? Object.keys(lessonMeta)
-            : (chapters ?? []).flatMap(() => [] as string[]);
-      const chapterIds = (chapters ?? []).map((c) => c.id);
+      const currentPlan = (subscription?.plan ?? 'free') as Plan;
+      const pathCount = (paths ?? []).filter((path) => path.status === 'active').length;
+      if (!canCreatePath(pathCount, currentPlan)) {
+        setError('Limite de parcours actifs atteinte pour votre offre. Passez à Pro pour en créer davantage.');
+        return;
+      }
       const assessment = await assessmentsService.createAssessment({
         userId,
         subjectId,
         title: title.trim(),
         assessmentDate: date.toISOString(),
         targetGrade,
+        difficulty,
         masteryTarget,
         dailyMinutes,
         sessionMinutes,
         availableDays: availableDays.map(String),
         restDays,
-        notes: [],
-        lessonIds,
-        chapterIds,
+        notes: instructions.trim() ? [instructions.trim()] : [],
+        lessonIds: selectedRows.map((lesson) => lesson.id),
+        chapterIds: selectedRows.map((lesson) => lesson.chapterId),
       });
-
-      const pathCount = (paths ?? []).filter((p) => p.status === 'active').length;
-      if (!canCreatePath(pathCount, 'free')) {
-        setError('Limite de parcours actifs atteinte pour votre plan. Passez à Plus pour en créer davantage.');
-        setSubmitting(false);
-        return;
-      }
-
-      await generatePath.mutateAsync({
+      createdAssessmentId = assessment.id;
+      const path = await generatePath.mutateAsync({
         userId,
         assessmentId: assessment.id,
-        concepts: concepts.map((c) => ({ ...c, masteryScore: 0 })),
+        concepts,
         budget: {
           availableDays: availableDays.map(String),
           restDays,
@@ -123,76 +127,97 @@ export default function NewAssessmentScreen() {
         },
         hasDocuments: true,
       });
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      router.replace('/(tabs)/paths');
-    } catch (e) {
-      setError(toAppError(e).userMessage);
+      await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      router.replace(`/path/${path.id}`);
+    } catch (cause) {
+      if (createdAssessmentId) {
+        await assessmentsService.deleteAssessment(createdAssessmentId).catch(() => undefined);
+      }
+      setError(toAppError(cause).userMessage);
     } finally {
       setSubmitting(false);
     }
   };
 
-  const canNext = step === 1 ? title.trim().length > 0 && availableDays.length > 0 : true;
-
   return (
-    <View style={[styles.safe, { paddingTop: insets.top }]}>
-      <ScreenHeader title="Créer un contrôle" subtitle={`Étape ${step} sur 3`} />
-      <View style={styles.progressWrap}>
-        <ProgressBar progress={step / 3} />
-      </View>
-      <ScrollView contentContainerStyle={styles.container}>
+    <View style={[styles.safe, { paddingTop: insets.top, backgroundColor: colors.background }]}>
+      <ScreenHeader title="Créer un contrôle" subtitle={`Étape ${step} sur ${TOTAL_STEPS}`} />
+      <View style={styles.progressWrap}><ProgressBar progress={step / TOTAL_STEPS} /></View>
+      <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
         {error ? <ErrorBanner message={error} onDismiss={() => setError(null)} /> : null}
 
         {step === 1 ? (
           <>
-            <TextField label="Nom du contrôle" placeholder="Contrôle — L'URSS de Staline" value={title} onChangeText={setTitle} />
-            <Text style={styles.label}>Date du contrôle</Text>
-            <Pressable onPress={() => setShowDatePicker(true)} style={styles.dateButton} accessibilityLabel="Choisir la date">
-              <Text style={styles.dateText}>{date.toLocaleDateString('fr-FR')}</Text>
-            </Pressable>
-            {showDatePicker && (
-              <DateTimePicker
-                value={date}
-                mode="date"
-                display={Platform.OS === 'ios' ? 'spinner' : 'default'}
-                onChange={(_e, d) => {
-                  setShowDatePicker(Platform.OS === 'ios');
-                  if (d) setDate(d);
-                }}
-              />
-            )}
-            <Text style={styles.label}>Leçons à réviser (optionnel — tout par défaut)</Text>
-            {(chapters ?? []).map((chapter) => (
-              <ChapterLessons
-                key={chapter.id}
-                chapterId={chapter.id}
-                selectedLessons={selectedLessons}
-                onToggle={(lessonId, meta) => {
-                  toggleLesson(lessonId);
-                  setLessonMeta((prev) => {
-                    const next = { ...prev };
-                    if (prev[lessonId]) delete next[lessonId];
-                    else next[lessonId] = meta;
-                    return next;
-                  });
-                }}
-              />
-            ))}
-            {(chapters ?? []).length === 0 ? (
-              <Text style={styles.help}>Ajoutez d'abord des chapitres et des leçons avec documents.</Text>
+            <Text style={[styles.title, { color: colors.textPrimary }]}>Quels cours veux-tu réviser ?</Text>
+            <Text style={[styles.help, { color: colors.textSecondary }]}>Sélectionne au moins une leçon. Les autres resteront disponibles plus tard.</Text>
+            {loadingLessons ? <SkeletonList rows={3} /> : null}
+            {!loadingLessons && (lessons ?? []).length === 0 ? (
+              <Card><Text style={[styles.help, { color: colors.textSecondary }]}>Ajoute d’abord des chapitres et des leçons avec documents depuis cette matière.</Text></Card>
             ) : null}
+            {(lessons ?? []).map((lesson) => (
+              <LessonRow key={lesson.id} title={lesson.title} difficulty={lesson.difficulty} selected={selectedLessons.includes(lesson.id)} onToggle={() => toggleLesson(lesson.id)} />
+            ))}
           </>
         ) : null}
 
         {step === 2 ? (
           <>
-            <Text style={styles.label}>Note visée : {targetGrade}/20</Text>
+            <Text style={[styles.title, { color: colors.textPrimary }]}>Comment appelles-tu ce contrôle ?</Text>
+            <TextField label="Nom du contrôle" placeholder="Contrôle — L’URSS de Staline" value={title} onChangeText={setTitle} autoFocus />
+          </>
+        ) : null}
+
+        {step === 3 ? (
+          <>
+            <Text style={[styles.title, { color: colors.textPrimary }]}>Quand auras-tu ce contrôle ?</Text>
+            <Text style={[styles.label, { color: colors.textSecondary }]}>Date du contrôle</Text>
+            <Pressable onPress={() => setShowDatePicker(true)} style={[styles.dateButton, { backgroundColor: colors.surface, borderColor: colors.border }]} accessibilityLabel="Choisir la date">
+              <Text style={[styles.dateText, { color: colors.textPrimary }]}>{date.toLocaleDateString('fr-FR')}</Text>
+            </Pressable>
+            {showDatePicker ? (
+              <DateTimePicker
+                value={date}
+                mode="date"
+                display={Platform.OS === 'ios' ? 'spinner' : 'default'}
+                onChange={(_event, value) => {
+                  setShowDatePicker(Platform.OS === 'ios');
+                  if (value) setDate(value);
+                }}
+              />
+            ) : null}
+          </>
+        ) : null}
+
+        {step === 4 ? (
+          <>
+            <Text style={[styles.title, { color: colors.textPrimary }]}>Combien de temps as-tu chaque jour ?</Text>
+            <Text style={[styles.label, { color: colors.textSecondary }]}>Temps quotidien : {dailyMinutes} min</Text>
             <View style={styles.chips}>
-              {[10, 12, 14, 16, 18, 20].map((g) => (
-                <Chip key={g} label={`${g}`} active={targetGrade === g} onPress={() => setTargetGrade(g)} />
-              ))}
+              {[20, 30, 45, 60, 90].map((minutes) => <Chip key={minutes} label={`${minutes} min`} active={dailyMinutes === minutes} onPress={() => setDailyMinutes(minutes)} />)}
             </View>
-            <Text style={styles.label}>Niveau de maîtrise visé</Text>
+            <Text style={[styles.label, { color: colors.textSecondary }]}>Durée d’une session : {sessionMinutes} min</Text>
+            <View style={styles.chips}>
+              {[15, 25, 40, 60].map((minutes) => <Chip key={minutes} label={`${minutes} min`} active={sessionMinutes === minutes} onPress={() => setSessionMinutes(minutes)} />)}
+            </View>
+            <Text style={[styles.label, { color: colors.textSecondary }]}>Jours disponibles</Text>
+            <View style={styles.chips}>
+              {DAY_LABELS.map((label, day) => <Chip key={day} label={label} active={availableDays.includes(day)} onPress={() => toggleDay(day)} />)}
+            </View>
+            <Text style={[styles.label, { color: colors.textSecondary }]}>Jours de repos proches du contrôle</Text>
+            <View style={styles.chips}>
+              {[1, 2, 3, 4, 5, 6, 7].map((offset) => <Chip key={offset} label={restDate(offset).slice(5)} active={restDays.includes(restDate(offset))} onPress={() => toggleRestDay(offset)} />)}
+            </View>
+          </>
+        ) : null}
+
+        {step === 5 ? (
+          <>
+            <Text style={[styles.title, { color: colors.textPrimary }]}>Quelle note vises-tu ?</Text>
+            <Text style={[styles.label, { color: colors.textSecondary }]}>Note cible : {targetGrade}/20</Text>
+            <View style={styles.chips}>
+              {[10, 12, 14, 16, 18, 20].map((grade) => <Chip key={grade} label={`${grade}`} active={targetGrade === grade} onPress={() => setTargetGrade(grade)} />)}
+            </View>
+            <Text style={[styles.label, { color: colors.textSecondary }]}>Niveau de maîtrise visé</Text>
             <View style={styles.chips}>
               {([['discover', 'Découvrir'], ['understand', 'Comprendre'], ['apply', 'Appliquer'], ['master', 'Maîtriser']] as const).map(([value, label]) => (
                 <Chip key={value} label={label} active={masteryTarget === value} onPress={() => setMasteryTarget(value)} />
@@ -201,53 +226,37 @@ export default function NewAssessmentScreen() {
           </>
         ) : null}
 
-        {step === 3 ? (
+        {step === 6 ? (
           <>
-            <Text style={styles.label}>Temps par jour disponible : {dailyMinutes} min</Text>
+            <Text style={[styles.title, { color: colors.textPrimary }]}>Quelle est la difficulté estimée ?</Text>
+            <Text style={[styles.label, { color: colors.textSecondary }]}>Difficulté : {difficulty}/10</Text>
             <View style={styles.chips}>
-              {[20, 30, 45, 60, 90].map((m) => (
-                <Chip key={m} label={`${m} min`} active={dailyMinutes === m} onPress={() => setDailyMinutes(m)} />
-              ))}
+              {Array.from({ length: 10 }, (_, index) => index + 1).map((value) => <Chip key={value} label={`${value}`} active={difficulty === value} onPress={() => setDifficulty(value)} />)}
             </View>
-            <Text style={styles.label}>Durée d'une session : {sessionMinutes} min</Text>
-            <View style={styles.chips}>
-              {[15, 25, 40, 60].map((m) => (
-                <Chip key={m} label={`${m} min`} active={sessionMinutes === m} onPress={() => setSessionMinutes(m)} />
-              ))}
-            </View>
-            <Text style={styles.label}>Jours disponibles</Text>
-            <View style={styles.chips}>
-              {DAY_LABELS.map((label, day) => (
-                <Chip key={day} label={label} active={availableDays.includes(day)} onPress={() => toggleDay(day)} />
-              ))}
-            </View>
-            <Text style={styles.label}>Jours de repos proches du contrôle</Text>
-            <View style={styles.chips}>
-              {[1, 2, 3, 4, 5, 6, 7].map((offset) => (
-                <Chip key={offset} label={restDate(offset).slice(5)} active={restDays.includes(restDate(offset))} onPress={() => toggleRestDay(offset)} />
-              ))}
-            </View>
-            <Card style={{ marginTop: space.xl }}>
-              <Text style={styles.cardTitle}>Récapitulatif</Text>
-              <Text style={styles.help}>
-                Charge estimée : ~{totalMinutes} min sur {concepts.length} leçon(s).{'\n'}
-                {concepts.length === 0
-                  ? 'Aucune leçon : créez des leçons avec documents avant de générer un parcours.'
-                  : `Jours de travail : ${availableDays.length} · sessions de ${sessionMinutes} min.`}
-              </Text>
-            </Card>
+            <TextField label="Instructions facultatives" placeholder="Précise les notions ou la forme du contrôle…" value={instructions} onChangeText={setInstructions} multiline />
           </>
+        ) : null}
+
+        {step === 7 ? (
+          <Card style={styles.recap}>
+            <Text style={[styles.cardTitle, { color: colors.textPrimary }]}>Novia prépare ton parcours.</Text>
+            <Text style={[styles.help, { color: colors.textSecondary }]}>
+              {title}{'\n'}Contrôle le {date.toLocaleDateString('fr-FR')}{'\n'}
+              {selectedRows.length} leçon(s) · {dailyMinutes} min/jour · objectif {targetGrade}/20 · difficulté {difficulty}/10{'\n'}
+              Charge estimée : ~{totalMinutes} min.
+            </Text>
+            {instructions ? <Text style={[styles.help, { color: colors.textSecondary }]}>Instructions : {instructions}</Text> : null}
+            <Badge label="Génération serveur" tone="primary" />
+          </Card>
         ) : null}
       </ScrollView>
 
       <View style={[styles.footer, { paddingBottom: insets.bottom + space.lg }]}>
-        {step > 1 ? (
-          <Button title="Retour" variant="secondary" onPress={() => setStep(step - 1)} style={{ flex: 1 }} />
-        ) : null}
-        {step < 3 ? (
-          <Button title="Continuer" onPress={() => canNext && setStep(step + 1)} disabled={!canNext} style={{ flex: 1 }} />
+        {step > 1 ? <Button title="Retour" variant="secondary" onPress={() => setStep((value) => value - 1)} style={styles.footerButton} /> : null}
+        {step < TOTAL_STEPS ? (
+          <Button title="Continuer" onPress={() => canContinue && setStep((value) => value + 1)} disabled={!canContinue} style={styles.footerButton} />
         ) : (
-          <Button title="Générer le parcours" onPress={submit} loading={submitting} disabled={concepts.length === 0} style={{ flex: 1 }} />
+          <Button title="Générer le parcours" onPress={() => void submit()} loading={submitting || generatePath.isPending} disabled={selectedRows.length === 0} style={styles.footerButton} />
         )}
       </View>
     </View>
@@ -255,98 +264,60 @@ export default function NewAssessmentScreen() {
 }
 
 function Chip({ label, active, onPress }: { label: string; active: boolean; onPress: () => void }) {
+  const { colors } = useTheme();
   return (
     <Pressable
       onPress={() => {
-        Haptics.selectionAsync();
+        void Haptics.selectionAsync();
         onPress();
       }}
       accessibilityRole="button"
       accessibilityState={{ selected: active }}
-      style={[styles.chip, active && styles.chipActive]}
+      style={[styles.chip, { backgroundColor: active ? colors.primarySoft : colors.surface, borderColor: active ? colors.primary : colors.border }]}
     >
-      <Text style={[styles.chipText, active && styles.chipTextActive]}>{label}</Text>
+      <Text style={[styles.chipText, { color: active ? colors.primaryPressed : colors.textSecondary }]}>{label}</Text>
     </Pressable>
   );
 }
 
-function ChapterLessons({
-  chapterId,
-  selectedLessons,
-  onToggle,
-}: {
-  chapterId: string;
-  selectedLessons: string[];
-  onToggle: (lessonId: string, meta: SchedulableConcept) => void;
-}) {
-  const { data: lessons } = useLessons(chapterId);
-  if (!lessons || lessons.length === 0) return null;
+function LessonRow({ title, difficulty, selected, onToggle }: { title: string; difficulty: number; selected: boolean; onToggle: () => void }) {
+  const { colors } = useTheme();
   return (
-    <View>
-      {lessons.map((lesson) => {
-        const selected = selectedLessons.includes(lesson.id);
-        const meta: SchedulableConcept = {
-          conceptId: lesson.id,
-          label: lesson.title,
-          weight: 3,
-          difficulty: lesson.difficulty,
-          estimatedMinutes: lesson.estimatedMinutes,
-          masteryScore: 0,
-          prerequisites: lesson.prerequisites,
-        };
-        return (
-          <Pressable
-            key={lesson.id}
-            onPress={() => onToggle(lesson.id, meta)}
-            style={[styles.checkRow, selected && styles.checkRowActive]}
-            accessibilityRole="checkbox"
-            accessibilityState={{ checked: selected }}
-          >
-            <Text style={styles.checkText}>{lesson.title}</Text>
-          </Pressable>
-        );
-      })}
-    </View>
+    <Pressable
+      onPress={onToggle}
+      accessibilityRole="checkbox"
+      accessibilityLabel={`Sélectionner ${title}`}
+      accessibilityState={{ checked: selected }}
+      style={[styles.lessonRow, { backgroundColor: selected ? colors.primarySoft : colors.surface, borderColor: selected ? colors.primary : colors.border }]}
+    >
+      <View style={styles.lessonText}>
+        <Text style={[styles.lessonTitle, { color: colors.textPrimary }]}>{title}</Text>
+        <Text style={[styles.lessonMeta, { color: colors.textSecondary }]}>Difficulté {difficulty}/10 · leçon de cours</Text>
+      </View>
+      <Text style={[styles.check, { color: selected ? colors.primary : colors.textTertiary }]}>{selected ? '✓' : '+'}</Text>
+    </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: colors.background },
+  safe: { flex: 1 },
   progressWrap: { paddingHorizontal: space.xl, marginBottom: space.lg },
   container: { padding: space.xl, paddingBottom: space.xxxl },
-  label: { ...typography.caption, color: colors.textSecondary, marginTop: space.lg, marginBottom: space.sm },
-  dateButton: {
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radius.md,
-    height: 50,
-    justifyContent: 'center',
-    paddingHorizontal: space.lg,
-  },
-  dateText: { ...typography.body, color: colors.textPrimary },
-  checkRow: {
-    padding: space.lg,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: colors.border,
-    marginBottom: space.sm,
-  },
-  checkRowActive: { borderColor: colors.primary, backgroundColor: colors.primarySoft },
-  checkText: { ...typography.body, color: colors.textPrimary },
-  help: { ...typography.small, color: colors.textSecondary, marginTop: space.md },
+  title: { ...typography.h2, marginBottom: space.lg },
+  label: { ...typography.caption, marginTop: space.lg, marginBottom: space.sm },
+  help: { ...typography.small, marginBottom: space.lg },
+  dateButton: { borderWidth: 1, borderRadius: radius.small, minHeight: 50, justifyContent: 'center', paddingHorizontal: space.lg },
+  dateText: { ...typography.body },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
-  chip: {
-    paddingHorizontal: space.lg,
-    paddingVertical: space.sm,
-    borderRadius: radius.pill,
-    backgroundColor: colors.surfaceSecondary,
-    borderWidth: 1,
-    borderColor: 'transparent',
-  },
-  chipActive: { backgroundColor: colors.primarySoft, borderColor: colors.primary },
-  chipText: { ...typography.bodyMedium, color: colors.textSecondary },
-  chipTextActive: { color: colors.primary, fontWeight: '600' },
-  cardTitle: { ...typography.h3, color: colors.textPrimary, marginBottom: space.sm },
+  chip: { paddingHorizontal: space.lg, paddingVertical: space.sm, borderRadius: radius.pill, borderWidth: 1 },
+  chipText: { ...typography.small, fontWeight: '600' },
+  lessonRow: { minHeight: 64, borderRadius: radius.small, borderWidth: 1, padding: space.lg, marginBottom: space.sm, flexDirection: 'row', alignItems: 'center', gap: space.md },
+  lessonText: { flex: 1, gap: 4 },
+  lessonTitle: { ...typography.bodyMedium, fontWeight: '600' },
+  lessonMeta: { ...typography.caption },
+  check: { ...typography.h2 },
+  recap: { gap: space.lg, borderRadius: radius.card },
+  cardTitle: { ...typography.h2 },
   footer: { flexDirection: 'row', gap: space.md, paddingHorizontal: space.xl },
+  footerButton: { flex: 1 },
 });

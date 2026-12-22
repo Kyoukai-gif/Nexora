@@ -12,6 +12,7 @@ const ALLOWED_TYPES = new Set([
   'mcq_single', 'mcq_multiple', 'open_question', 'short_answer', 'cloze', 'matching',
   'chronological_order', 'logical_order', 'flashcard', 'reformulation', 'free_recall',
   'true_false_justified', 'problem_solving', 'document_analysis',
+  'diagram_identification', 'oral_explanation', 'math_demonstration', 'progressive_exercise',
 ]);
 
 interface GeneratedQuestion {
@@ -44,7 +45,7 @@ Deno.serve(async (req) => {
     }
 
     const mode: 'concepts' | 'remediation' = body.mode === 'remediation' ? 'remediation' : 'concepts';
-    const count = Math.min(20, Math.max(3, Number(body.count) || 8));
+    const count = Math.min(30, Math.max(3, Number(body.count) || 8));
     const requestedTypes: string[] = (body.types ?? []).filter((t: string) => ALLOWED_TYPES.has(t));
     const difficulty = Math.min(10, Math.max(1, Number(body.difficulty) || 5));
 
@@ -121,7 +122,7 @@ Deno.serve(async (req) => {
             '- short_answer: {"accepted": str[]}\n' +
             '- true_false_justified: {"statement": str, "isTrue": bool, "expectedJustification": str}\n' +
             '- flashcard: {"front": str, "back": str}\n' +
-            '- open_question / reformulation / free_recall / problem_solving / document_analysis: {"keywords": str[] (éléments attendus), "modelAnswer": str}\n' +
+            '- open_question / reformulation / free_recall / problem_solving / document_analysis / diagram_identification / oral_explanation / math_demonstration / progressive_exercise: {"keywords": str[] (éléments attendus), "modelAnswer": str}\n' +
             'Sortie JSON stricte: {"questions": [{"type": str, "prompt": str, "payload": object, "conceptId": str|null, "difficulty": 1-10, "explanation": str}]}. ' +
             `Génère exactement ${count} questions variées de difficulté globale ${difficulty}/10.`,
         },

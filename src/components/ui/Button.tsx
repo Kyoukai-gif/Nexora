@@ -1,6 +1,6 @@
 import React from 'react';
 import { Pressable, Text, View, StyleSheet, ActivityIndicator, ViewStyle } from 'react-native';
-import { colors, typography, radius, space } from '@/theme';
+import { typography, radius, space, useTheme } from '@/theme';
 
 interface ButtonProps {
   title: string;
@@ -23,34 +23,46 @@ export function Button({
   style,
   testID,
 }: ButtonProps) {
-  const bg =
-    variant === 'primary' ? colors.primary
-    : variant === 'danger' ? colors.error
-    : variant === 'secondary' ? colors.surfaceSecondary
-    : 'transparent';
-  const fg = variant === 'primary' || variant === 'danger' ? colors.white
-    : variant === 'secondary' ? colors.textPrimary : colors.primary;
+  const { colors } = useTheme();
+  const isDisabled = !!disabled || !!loading;
+  const backgroundColor = variant === 'primary'
+    ? colors.primary
+    : variant === 'danger'
+      ? colors.error
+      : variant === 'secondary'
+        ? colors.primarySoft
+        : 'transparent';
+  const foregroundColor = variant === 'primary' || variant === 'danger'
+    ? colors.white
+    : variant === 'secondary'
+      ? colors.primaryPressed
+      : colors.primary;
 
   return (
     <Pressable
       testID={testID}
       onPress={onPress}
-      disabled={disabled || loading}
+      disabled={isDisabled}
       accessibilityRole="button"
       accessibilityLabel={title}
-      accessibilityState={{ disabled: !!disabled || !!loading }}
+      accessibilityState={{ disabled: isDisabled, busy: !!loading }}
       style={({ pressed }) => [
         styles.base,
-        { backgroundColor: bg, opacity: disabled ? 0.5 : pressed ? 0.85 : 1 },
+        {
+          backgroundColor: pressed && variant === 'ghost' ? colors.backgroundSecondary : backgroundColor,
+          opacity: disabled ? 0.45 : 1,
+          transform: [{ scale: pressed && !isDisabled ? 0.98 : 1 }],
+        },
+        variant === 'secondary' && { borderWidth: 1, borderColor: colors.borderStrong },
         style,
       ]}
     >
       {loading ? (
-        <ActivityIndicator color={fg} />
+        <ActivityIndicator color={foregroundColor} />
       ) : (
         <View style={styles.row}>
           {icon}
-          <Text style={[styles.title, { color: fg }]}>{title}</Text>
+          <Text style={[styles.title, { color: foregroundColor }]}>{title}</Text>
         </View>
       )}
     </Pressable>
@@ -59,8 +71,8 @@ export function Button({
 
 const styles = StyleSheet.create({
   base: {
-    height: 50,
-    borderRadius: radius.md,
+    minHeight: 52,
+    borderRadius: radius.button,
     paddingHorizontal: space.xl,
     alignItems: 'center',
     justifyContent: 'center',

@@ -1,180 +1,249 @@
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, Pressable, ActivityIndicator, Image } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, Pressable, ActivityIndicator, Alert, Linking, Modal } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Camera, FileText, BrainCircuit } from 'lucide-react-native';
-import * as ImagePicker from 'expo-image-picker';
-import * as DocumentPicker from 'expo-document-picker';
-import * as ImageManipulator from 'expo-image-manipulator';
+import { FileText, BrainCircuit, Plus, MoreHorizontal } from 'lucide-react-native';
 import * as Haptics from 'expo-haptics';
 import { useQueryClient } from '@tanstack/react-query';
 import { useAuthStore } from '@/store/auth-store';
-import { useDocuments, useKnowledge, queryKeys } from '@/hooks/use-queries';
+import { useDocuments, useKnowledge, useLesson, queryKeys } from '@/hooks/use-queries';
 import * as lessonsService from '@/services/lessons';
+import type { PendingCourseFile } from '@/components/novia/CourseImportSheet';
+import { CourseImportSheet } from '@/components/novia/CourseImportSheet';
 import { toAppError } from '@/core/errors';
-import { colors, typography, radius, space } from '@/theme';
-import { Card, Badge, EmptyState, SkeletonList, Button, ScreenHeader, ErrorBanner } from '@/components/ui';
+import { radius, space, typography, useTheme } from '@/theme';
+import { Card, Badge, EmptyState, SkeletonList, Button, ScreenHeader, ErrorBanner, TextField } from '@/components/ui';
 
 export default function LessonScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const userId = useAuthStore((s) => s.userId);
+  const userId = useAuthStore((state) => state.userId);
   const router = useRouter();
-  const insets = useSafeAreaInsets();
   const qc = useQueryClient();
+  const { colors } = useTheme();
+  const { data: lesson } = useLesson(id);
   const { data: documents, isLoading: loadingDocs } = useDocuments(id);
   const { data: knowledge, isLoading: loadingKnowledge } = useKnowledge(id);
+  const [sheetVisible, setSheetVisible] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [progress, setProgress] = useState({ imported: 0, total: 0 });
   const [error, setError] = useState<string | null>(null);
+  const [view, setView] = useState<'original' | 'transcript'>('original');
+  const [renameVisible, setRenameVisible] = useState(false);
+  const [newTitle, setNewTitle] = useState('');
+  const [renaming, setRenaming] = useState(false);
 
-  const pickPhoto = async () => {
-    setError(null);
-    const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (!perm.granted) {
-      setError("Accès à la galerie refusé.");
-      return;
-    }
-    const result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ['images'],
-      quality: 0.8,
-      allowsMultipleSelection: true,
-      base64: true,
-    });
-    if (result.canceled || !userId) return;
+  const importFiles = async (files: PendingCourseFile[]): Promise<string[]> => {
+    if (!userId || files.length === 0 || busy) return [];
+    const importedUris: string[] = [];
     setBusy(true);
-    try {
-      for (const asset of result.assets) {
-        if (!asset.base64) continue;
-        const compressed = await ImageManipulator.manipulateAsync(asset.uri, [{ resize: { width: 1600 } }], {
-          compress: 0.7,
-          format: ImageManipulator.SaveFormat.JPEG,
-          base64: true,
-        });
-        await lessonsService.importDocument({
-          lessonId: id,
-          userId,
-          fileUri: compressed.uri,
-          fileName: `photo-${Date.now()}.jpg`,
-          mimeType: 'image/jpeg',
-          kind: 'photo',
-          base64: compressed.base64 ?? asset.base64,
-        });
-      }
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      qc.invalidateQueries({ queryKey: queryKeys.documents(id) });
-      qc.invalidateQueries({ queryKey: queryKeys.knowledge(id) });
-    } catch (e) {
-      setError(toAppError(e).userMessage);
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const pickPdf = async () => {
     setError(null);
-    const result = await DocumentPicker.getDocumentAsync({ type: 'application/pdf', multiple: true });
-    if (result.canceled || !userId) return;
-    setBusy(true);
+    setProgress({ imported: 0, total: files.length });
     try {
-      const { readAsStringAsync, EncodingType } = await import('expo-file-system/legacy');
-      for (const file of result.assets) {
-        const base64 = await readAsStringAsync(file.uri, { encoding: EncodingType.Base64 });
+      for (let index = 0; index < files.length; index += 1) {
+        const file = files[index]!;
         await lessonsService.importDocument({
           lessonId: id,
           userId,
           fileUri: file.uri,
-          fileName: file.name,
-          mimeType: file.mimeType ?? 'application/pdf',
-          kind: 'pdf',
-          base64,
+          fileName: file.fileName,
+          mimeType: file.mimeType,
+          kind: file.kind,
+          base64: file.base64,
         });
+        importedUris.push(file.uri);
+        setProgress({ imported: index + 1, total: files.length });
       }
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      qc.invalidateQueries({ queryKey: queryKeys.documents(id) });
-    } catch (e) {
-      setError(toAppError(e).userMessage);
+      await Promise.all([
+        qc.invalidateQueries({ queryKey: queryKeys.documents(id) }),
+        qc.invalidateQueries({ queryKey: queryKeys.knowledge(id) }),
+        qc.invalidateQueries({ queryKey: queryKeys.lesson(id) }),
+      ]);
+      await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      setSheetVisible(false);
+      return importedUris;
+    } catch (cause) {
+      setError(toAppError(cause).userMessage);
+      return importedUris;
     } finally {
       setBusy(false);
     }
   };
 
+  const openDocument = async (storagePath: string) => {
+    setError(null);
+    try {
+      const url = await lessonsService.getDocumentUrl(storagePath);
+      await Linking.openURL(url);
+    } catch (cause) {
+      setError(toAppError(cause).userMessage);
+    }
+  };
+
+  const rename = async () => {
+    if (!newTitle.trim()) return;
+    setRenaming(true);
+    setError(null);
+    try {
+      await lessonsService.updateLesson(id, { title: newTitle.trim() });
+      await qc.invalidateQueries({ queryKey: queryKeys.lesson(id) });
+      setRenameVisible(false);
+    } catch (cause) {
+      setError(toAppError(cause).userMessage);
+    } finally {
+      setRenaming(false);
+    }
+  };
+
+  const confirmDelete = () => {
+    Alert.alert('Supprimer ce cours', 'Les documents et la retranscription seront supprimés. Cette action est irréversible.', [
+      { text: 'Annuler', style: 'cancel' },
+      {
+        text: 'Supprimer',
+        style: 'destructive',
+        onPress: async () => {
+          try {
+            await lessonsService.deleteLesson(id);
+            router.back();
+          } catch (cause) {
+            setError(toAppError(cause).userMessage);
+          }
+        },
+      },
+    ]);
+  };
+
+  const openMenu = () => {
+    Alert.alert('Options du cours', undefined, [
+      { text: 'Renommer', onPress: () => { setNewTitle(lesson?.title ?? ''); setRenameVisible(true); } },
+      { text: 'Supprimer', style: 'destructive', onPress: confirmDelete },
+      { text: 'Annuler', style: 'cancel' },
+    ]);
+  };
+
+  const statusLabel = lesson?.aiAnalysisStatus === 'done'
+    ? 'Analyse terminée'
+    : lesson?.aiAnalysisStatus === 'processing'
+      ? 'Analyse en cours'
+      : lesson?.aiAnalysisStatus === 'failed'
+        ? 'Analyse en échec'
+        : 'En attente d’analyse';
+
   return (
-    <View style={styles.safe}>
-      <ScreenHeader title="Leçon" subtitle="Documents originaux et analyse IA" />
+    <View style={[styles.safe, { backgroundColor: colors.background }]}>
+      <ScreenHeader
+        title={lesson?.title ?? 'Cours'}
+        subtitle={statusLabel}
+        right={<Pressable onPress={openMenu} accessibilityLabel="Options du cours" hitSlop={8}><MoreHorizontal size={22} color={colors.textSecondary} /></Pressable>}
+      />
       <ScrollView contentContainerStyle={styles.container}>
         {error ? <ErrorBanner message={error} onDismiss={() => setError(null)} /> : null}
-
-        <View style={styles.importRow}>
-          <View style={{ flex: 1 }}>
-            <Button title="Photos de cours" variant="secondary" onPress={pickPhoto} icon={<Camera size={18} color={colors.primary} />} loading={busy} />
-          </View>
-          <View style={{ flex: 1 }}>
-            <Button title="PDF / documents" variant="secondary" onPress={pickPdf} icon={<FileText size={18} color={colors.primary} />} loading={busy} />
-          </View>
-        </View>
-
-        <Text style={styles.sectionTitle}>Documents originaux</Text>
-        {loadingDocs ? (
-          <SkeletonList rows={2} />
-        ) : (documents ?? []).length === 0 ? (
-          <Card>
-            <Text style={styles.emptyText}>
-              Importez une photo ou un PDF : le texte sera extrait (OCR) puis structuré en notions par l'IA. L'original
-              est conservé pour comparaison.
-            </Text>
-          </Card>
-        ) : (
-          (documents ?? []).map((doc) => (
-            <Card key={doc.id}>
-              <View style={styles.docRow}>
-                <FileText size={18} color={colors.textSecondary} />
-                <Text style={styles.docPath} numberOfLines={1}>{doc.storagePath.split('/').pop()}</Text>
-                <Badge label={doc.kind.toUpperCase()} tone="neutral" />
-              </View>
-            </Card>
-          ))
-        )}
-
-        <Text style={styles.sectionTitle}>Notions extraites</Text>
-        {loadingKnowledge ? (
-          <SkeletonList rows={3} />
-        ) : (knowledge ?? []).length === 0 ? (
-          <Card>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
-              <BrainCircuit size={20} color={colors.accent} />
-              <Text style={styles.emptyText}>
-                Les notions apparaîtront ici après analyse du document. Vous pourrez les corriger si la reconnaissance est incertaine.
+        <Card style={styles.analysisCard}>
+          <View style={styles.analysisRow}>
+            <BrainCircuit size={22} color={colors.primary} />
+            <View style={styles.analysisText}>
+              <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>Analyse de ton cours</Text>
+              <Text style={[styles.help, { color: colors.textSecondary }]}>
+                {lesson?.aiAnalysisStatus === 'processing'
+                  ? 'Le serveur traite les documents. Cette page se mettra à jour avec l’état réel de l’analyse.'
+                  : lesson?.aiAnalysisStatus === 'done'
+                    ? 'Les notions extraites sont disponibles dans la retranscription Novia.'
+                    : lesson?.aiAnalysisStatus === 'failed'
+                      ? 'L’analyse a échoué. Les originaux sont conservés ; tu peux réessayer en ajoutant un document.'
+                      : 'Ajoute des documents pour lancer l’OCR et la structuration pédagogique.'}
               </Text>
             </View>
-          </Card>
+            {lesson?.aiAnalysisStatus === 'processing' ? <ActivityIndicator color={colors.primary} /> : <Badge label={statusLabel} tone={lesson?.aiAnalysisStatus === 'done' ? 'success' : lesson?.aiAnalysisStatus === 'failed' ? 'error' : 'neutral'} />}
+          </View>
+        </Card>
+
+        <View style={styles.viewButtons}>
+          <Button title="Voir mon cours" variant={view === 'original' ? 'primary' : 'secondary'} onPress={() => setView('original')} style={styles.viewButton} />
+          <Button title="Cours retranscrit" variant={view === 'transcript' ? 'primary' : 'secondary'} onPress={() => setView('transcript')} style={styles.viewButton} />
+        </View>
+        <Button title="+ Ajouter des photos ou des documents" variant="secondary" onPress={() => { setError(null); setSheetVisible(true); }} icon={<Plus size={18} color={colors.primary} />} />
+
+        {view === 'original' ? (
+          <>
+            <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>Documents originaux</Text>
+            {loadingDocs ? <SkeletonList rows={2} /> : (documents ?? []).length === 0 ? (
+              <Card><Text style={[styles.help, { color: colors.textSecondary }]}>Les documents originaux apparaîtront ici après import. Touchez un document pour l’ouvrir.</Text></Card>
+            ) : (
+              (documents ?? []).map((document) => (
+                <Pressable key={document.id} onPress={() => void openDocument(document.storagePath)} accessibilityRole="button" accessibilityLabel={`Ouvrir ${document.storagePath.split('/').pop()}`}>
+                  <Card style={styles.documentCard}>
+                    <View style={styles.docRow}>
+                      <FileText size={18} color={colors.primary} />
+                      <Text style={[styles.docPath, { color: colors.textPrimary }]} numberOfLines={1}>{document.storagePath.split('/').pop()}</Text>
+                      <Badge label={document.kind.toUpperCase()} tone="neutral" />
+                    </View>
+                  </Card>
+                </Pressable>
+              ))
+            )}
+          </>
         ) : (
-          (knowledge ?? []).map((unit) => (
-            <Card key={unit.id}>
-              <View style={styles.unitHeader}>
-                <Text style={styles.unitLabel}>{unit.label}</Text>
-                <Badge label={unit.unitType} tone={unit.isExternalComplement ? 'accent' : 'primary'} />
-              </View>
-              <Text style={styles.unitContent}>{unit.content}</Text>
-              {unit.isExternalComplement ? (
-                <Text style={styles.complement}>Complément extérieur au document — à vérifier.</Text>
-              ) : null}
-            </Card>
-          ))
+          <>
+            <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>Retranscription Novia</Text>
+            {loadingKnowledge ? <SkeletonList rows={3} /> : (knowledge ?? []).length === 0 ? (
+              <Card><Text style={[styles.help, { color: colors.textSecondary }]}>La retranscription structurée sera disponible après l’analyse des documents.</Text></Card>
+            ) : (
+              (knowledge ?? []).map((unit) => (
+                <Card key={unit.id} style={styles.knowledgeCard}>
+                  <View style={styles.unitHeader}>
+                    <Text style={[styles.unitLabel, { color: colors.textPrimary }]}>{unit.label}</Text>
+                    <Badge label={unit.unitType} tone={unit.isExternalComplement ? 'warning' : 'primary'} />
+                  </View>
+                  <Text style={[styles.unitContent, { color: colors.textSecondary }]}>{unit.content}</Text>
+                  {unit.isExternalComplement ? <Text style={[styles.complement, { color: colors.warning }]}>Complément extérieur au document — à vérifier.</Text> : null}
+                </Card>
+              ))
+            )}
+          </>
         )}
       </ScrollView>
+
+      <CourseImportSheet
+        visible={sheetVisible}
+        busy={busy}
+        progress={progress}
+        error={error}
+        onClose={() => setSheetVisible(false)}
+        onSubmit={importFiles}
+        onError={setError}
+      />
+
+      <Modal visible={renameVisible} transparent animationType="fade" onRequestClose={() => setRenameVisible(false)}>
+        <View style={[styles.modalOverlay, { backgroundColor: colors.overlay }]}>
+          <View style={[styles.modal, { backgroundColor: colors.surface }]}>
+            <Text style={[styles.modalTitle, { color: colors.textPrimary }]}>Renommer le cours</Text>
+            <TextField label="Nouveau titre" value={newTitle} onChangeText={setNewTitle} autoFocus />
+            <Button title="Enregistrer" onPress={() => void rename()} loading={renaming} disabled={!newTitle.trim()} />
+            <Button title="Annuler" variant="ghost" onPress={() => setRenameVisible(false)} />
+          </View>
+        </View>
+      </Modal>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: colors.background },
+  safe: { flex: 1 },
   container: { padding: space.xl, gap: space.md, paddingBottom: space.xxxl * 2 },
-  importRow: { flexDirection: 'row', gap: space.md },
-  sectionTitle: { ...typography.h3, color: colors.textPrimary, marginTop: space.lg },
-  emptyText: { ...typography.small, color: colors.textSecondary, flex: 1 },
+  analysisCard: { borderRadius: radius.card },
+  analysisRow: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+  analysisText: { flex: 1, gap: space.xs },
+  sectionTitle: { ...typography.h3 },
+  help: { ...typography.small },
+  viewButtons: { flexDirection: 'row', gap: space.md },
+  viewButton: { flex: 1 },
+  documentCard: { padding: space.md },
   docRow: { flexDirection: 'row', alignItems: 'center', gap: space.md },
-  docPath: { ...typography.small, color: colors.textPrimary, flex: 1 },
+  docPath: { ...typography.small, flex: 1 },
+  knowledgeCard: { gap: space.sm, borderRadius: radius.card },
   unitHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.md },
-  unitLabel: { ...typography.bodyMedium, color: colors.textPrimary, fontWeight: '600', flex: 1 },
-  unitContent: { ...typography.small, color: colors.textSecondary, marginTop: space.sm },
-  complement: { ...typography.caption, color: colors.accent, marginTop: space.sm },
+  unitLabel: { ...typography.bodyMedium, fontWeight: '600', flex: 1 },
+  unitContent: { ...typography.small },
+  complement: { ...typography.caption },
+  modalOverlay: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: space.xxl },
+  modal: { borderRadius: radius.modal, padding: space.xxl, width: '100%' },
+  modalTitle: { ...typography.h2, marginBottom: space.xl },
 });

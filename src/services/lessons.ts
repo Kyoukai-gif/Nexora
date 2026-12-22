@@ -3,6 +3,18 @@ import { uploadFile, removeFile, Bucket } from '@/infrastructure/storage';
 import { invokeEdgeFunction } from '@/infrastructure/edge-functions';
 import { toAppError, AppError } from '@/core/errors';
 import type { Lesson, LessonDocument, KnowledgeUnit, UUID } from '@/types/models';
+import { cachedQuery } from './cache';
+
+export async function getLesson(lessonId: UUID): Promise<Lesson | null> {
+  const supabase = getSupabase();
+  const { data, error } = await supabase
+    .from('lessons')
+    .select('*')
+    .eq('id', lessonId)
+    .maybeSingle();
+  if (error) throw toAppError(error);
+  return data ? mapLesson(data) : null;
+}
 
 export async function listLessons(chapterId: UUID): Promise<Lesson[]> {
   const supabase = getSupabase();
@@ -14,6 +26,18 @@ export async function listLessons(chapterId: UUID): Promise<Lesson[]> {
     .order('order_index');
   if (error) throw toAppError(error);
   return (data ?? []).map(mapLesson);
+}
+
+export async function listLessonsForSubject(subjectId: UUID): Promise<Lesson[]> {
+  const supabase = getSupabase();
+  const { data: chapterRows, error: chapterError } = await supabase
+    .from('chapters')
+    .select('id')
+    .eq('subject_id', subjectId)
+    .is('deleted_at', null);
+  if (chapterError) throw toAppError(chapterError);
+  const groups = await Promise.all((chapterRows ?? []).map((chapter) => listLessons(chapter.id as string)));
+  return groups.flat();
 }
 
 export async function createLesson(
@@ -58,23 +82,25 @@ export async function deleteLesson(id: UUID): Promise<void> {
 }
 
 export async function listDocuments(lessonId: UUID): Promise<LessonDocument[]> {
-  const supabase = getSupabase();
-  const { data, error } = await supabase
-    .from('lesson_documents')
-    .select('*')
-    .eq('lesson_id', lessonId)
-    .order('created_at');
-  if (error) throw toAppError(error);
-  return (data ?? []).map((row) => ({
-    id: row.id as string,
-    lessonId: row.lesson_id as string,
-    userId: row.user_id as string,
-    storagePath: row.storage_path as string,
-    kind: row.kind as LessonDocument['kind'],
-    pageCount: row.page_count as number,
-    originalText: (row.original_text as string | null) ?? null,
-    createdAt: row.created_at as string,
-  }));
+  return cachedQuery(`documents:${lessonId}`, async () => {
+    const supabase = getSupabase();
+    const { data, error } = await supabase
+      .from('lesson_documents')
+      .select('*')
+      .eq('lesson_id', lessonId)
+      .order('created_at');
+    if (error) throw toAppError(error);
+    return (data ?? []).map((row) => ({
+      id: row.id as string,
+      lessonId: row.lesson_id as string,
+      userId: row.user_id as string,
+      storagePath: row.storage_path as string,
+      kind: row.kind as LessonDocument['kind'],
+      pageCount: row.page_count as number,
+      originalText: (row.original_text as string | null) ?? null,
+      createdAt: row.created_at as string,
+    }));
+  });
 }
 
 export async function getDocumentUrl(storagePath: string): Promise<string> {
@@ -145,29 +171,31 @@ export async function deleteDocument(doc: LessonDocument): Promise<void> {
 }
 
 export async function listKnowledge(lessonId: UUID): Promise<KnowledgeUnit[]> {
-  const supabase = getSupabase();
-  const { data, error } = await supabase
-    .from('extracted_knowledge')
-    .select('*')
-    .eq('lesson_id', lessonId)
-    .order('weight', { ascending: false });
-  if (error) throw toAppError(error);
-  return (data ?? []).map((row) => ({
-    id: row.id as string,
-    lessonId: row.lesson_id as string,
-    userId: row.user_id as string,
-    label: row.label as string,
-    content: row.content as string,
-    unitType: row.unit_type as KnowledgeUnit['unitType'],
-    weight: row.weight as number,
-    difficulty: row.difficulty as number,
-    prerequisites: (row.prerequisites as string[]) ?? [],
-    isExternalComplement: row.is_external_complement as boolean,
-    sourceDocumentId: (row.source_document_id as string | null) ?? null,
-    confidence: row.confidence as number,
-    version: row.version as number,
-    createdAt: row.created_at as string,
-  }));
+  return cachedQuery(`knowledge:${lessonId}`, async () => {
+    const supabase = getSupabase();
+    const { data, error } = await supabase
+      .from('extracted_knowledge')
+      .select('*')
+      .eq('lesson_id', lessonId)
+      .order('weight', { ascending: false });
+    if (error) throw toAppError(error);
+    return (data ?? []).map((row) => ({
+      id: row.id as string,
+      lessonId: row.lesson_id as string,
+      userId: row.user_id as string,
+      label: row.label as string,
+      content: row.content as string,
+      unitType: row.unit_type as KnowledgeUnit['unitType'],
+      weight: row.weight as number,
+      difficulty: row.difficulty as number,
+      prerequisites: (row.prerequisites as string[]) ?? [],
+      isExternalComplement: row.is_external_complement as boolean,
+      sourceDocumentId: (row.source_document_id as string | null) ?? null,
+      confidence: row.confidence as number,
+      version: row.version as number,
+      createdAt: row.created_at as string,
+    }));
+  });
 }
 
 export async function saveKnowledgeCorrection(unit: KnowledgeUnit, patch: { label: string; content: string }): Promise<void> {

@@ -1,13 +1,14 @@
 import React from 'react';
 import { View, Text, Pressable, StyleSheet } from 'react-native';
 import { AlertCircle, X } from 'lucide-react-native';
-import { colors, typography, radius, space } from '@/theme';
+import { typography, radius, space, useTheme } from '@/theme';
 
 export function ErrorBanner({ message, onDismiss }: { message: string; onDismiss?: () => void }) {
+  const { colors } = useTheme();
   return (
-    <View style={styles.wrap} accessibilityLiveRegion="assertive">
+    <View style={[styles.wrap, { backgroundColor: colors.errorSoft }]} accessibilityLiveRegion="assertive">
       <AlertCircle size={18} color={colors.error} />
-      <Text style={styles.text}>{message}</Text>
+      <Text style={[styles.text, { color: colors.error }]}>{message}</Text>
       {onDismiss ? (
         <Pressable onPress={onDismiss} hitSlop={8} accessibilityLabel="Fermer">
           <X size={16} color={colors.error} />
@@ -22,11 +23,10 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: space.md,
-    backgroundColor: colors.errorSoft,
-    borderRadius: radius.md,
+    borderRadius: radius.small,
     paddingHorizontal: space.lg,
     paddingVertical: space.md,
     marginBottom: space.lg,
   },
-  text: { ...typography.small, color: colors.error, flex: 1 },
+  text: { ...typography.small, flex: 1 },
 });

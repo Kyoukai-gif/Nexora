@@ -31,6 +31,7 @@ export interface CreateAssessmentInput {
   title: string;
   assessmentDate: string;
   targetGrade: number;
+  difficulty: number;
   masteryTarget: Assessment['masteryTarget'];
   dailyMinutes: number;
   sessionMinutes: number;
@@ -51,6 +52,7 @@ export async function createAssessment(input: CreateAssessmentInput): Promise<As
       title: input.title,
       assessment_date: input.assessmentDate,
       target_grade: input.targetGrade,
+      difficulty: input.difficulty,
       mastery_target: input.masteryTarget,
       daily_minutes: input.dailyMinutes,
       session_minutes: input.sessionMinutes,
@@ -92,6 +94,7 @@ export function mapAssessment(row: Record<string, unknown>): Assessment {
     title: row.title as string,
     assessmentDate: row.assessment_date as string,
     targetGrade: row.target_grade as number,
+    difficulty: (row.difficulty as number | undefined) ?? 5,
     masteryTarget: row.mastery_target as Assessment['masteryTarget'],
     dailyMinutes: row.daily_minutes as number,
     sessionMinutes: row.session_minutes as number,

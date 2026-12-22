@@ -1,4 +1,4 @@
-export type Plan = 'free' | 'plus' | 'premium';
+export type Plan = 'free' | 'pro' | 'premium';
 
 export interface PlanLimits {
   maxActivePaths: number;
@@ -22,7 +22,7 @@ const PLAN_LIMITS: Record<Plan, PlanLimits> = {
     aiGenerationPerDay: 5,
     extraExerciseTypes: false,
   },
-  plus: {
+  pro: {
     maxActivePaths: 5,
     historyDays: 180,
     detailedStats: true,
@@ -48,7 +48,7 @@ export const PLAN_PRICING: Array<{ plan: Plan; priceEur: number; label: string; 
   {
     plan: 'free',
     priceEur: 0,
-    label: 'Free',
+    label: 'GRATUIT',
     features: [
       'Création de matières',
       'Import de cours illimité',
@@ -58,9 +58,9 @@ export const PLAN_PRICING: Array<{ plan: Plan; priceEur: number; label: string; 
     ],
   },
   {
-    plan: 'plus',
+    plan: 'pro',
     priceEur: 2.99,
-    label: 'Plus',
+    label: 'PRO',
     features: [
       '5 parcours actifs',
       'Génération IA améliorée',
@@ -72,7 +72,7 @@ export const PLAN_PRICING: Array<{ plan: Plan; priceEur: number; label: string; 
   {
     plan: 'premium',
     priceEur: 7.99,
-    label: 'Premium',
+    label: 'PREMIUM',
     features: [
       '20 parcours actifs',
       'Parcours hautement personnalisés',

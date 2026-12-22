@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
+import { useMemo } from 'react';
 import { View, Text, StyleSheet, Pressable, TextInput } from 'react-native';
 import { Eye } from 'lucide-react-native';
 import * as Haptics from 'expo-haptics';
-import { colors, typography, radius, space } from '@/theme';
+import { typography, radius, space, useTheme } from '@/theme';
 import type { ExerciseType } from '@/domain/types';
 
 export interface QuestionViewProps {
@@ -44,6 +45,7 @@ function strArray(value: unknown): string[] {
 }
 
 function OptionRow({ label, active, onPress }: { label: string; active: boolean; onPress: () => void }) {
+  const { styles } = useQuestionTheme();
   return (
     <Pressable
       onPress={() => {
@@ -60,6 +62,7 @@ function OptionRow({ label, active, onPress }: { label: string; active: boolean;
 }
 
 function McqSingle({ payload, onChange, answer }: QuestionViewProps) {
+  const { styles } = useQuestionTheme();
   const options = strArray(payload.options);
   return (
     <View style={styles.stack}>
@@ -71,6 +74,7 @@ function McqSingle({ payload, onChange, answer }: QuestionViewProps) {
 }
 
 function McqMultiple({ payload, onChange, answer }: QuestionViewProps) {
+  const { styles } = useQuestionTheme();
   const options = strArray(payload.options);
   const selected = Array.isArray(answer) ? (answer as number[]) : [];
   return (
@@ -90,6 +94,7 @@ function McqMultiple({ payload, onChange, answer }: QuestionViewProps) {
 }
 
 function Cloze({ payload, onChange, answer }: QuestionViewProps) {
+  const { colors, styles } = useQuestionTheme();
   const textWithBlanks = String(payload.textWithBlanks ?? '');
   const blanks = Array.isArray(payload.blanks) ? payload.blanks.length : 0;
   const given = Array.isArray(answer) ? (answer as string[]) : new Array(blanks).fill('');
@@ -120,6 +125,7 @@ function Cloze({ payload, onChange, answer }: QuestionViewProps) {
 }
 
 function Matching({ payload, onChange, answer }: QuestionViewProps) {
+  const { styles } = useQuestionTheme();
   const pairs = Array.isArray(payload.pairs) ? (payload.pairs as Array<{ left: string; right: string }>) : [];
   const rights = pairs.map((p) => p.right);
   const shuffled = React.useMemo(() => [...rights].sort(() => 0.5 - Math.random()), [payload]);
@@ -146,6 +152,7 @@ function Matching({ payload, onChange, answer }: QuestionViewProps) {
 }
 
 function Ordering({ payload, onChange, answer }: QuestionViewProps) {
+  const { styles } = useQuestionTheme();
   const items = Array.isArray(payload.items) ? (payload.items as Array<{ id: string; label: string }>) : [];
   const given = Array.isArray(answer) ? (answer as string[]) : [];
   const remaining = items.filter((item) => !given.includes(item.id));
@@ -182,6 +189,7 @@ function Ordering({ payload, onChange, answer }: QuestionViewProps) {
 }
 
 function Flashcard({ payload }: QuestionViewProps) {
+  const { colors, styles } = useQuestionTheme();
   const [revealed, setRevealed] = useState(false);
   return (
     <View style={styles.stack}>
@@ -207,6 +215,7 @@ function Flashcard({ payload }: QuestionViewProps) {
 }
 
 function TrueFalse({ payload, onChange, answer }: QuestionViewProps) {
+  const { colors, styles } = useQuestionTheme();
   const given = (answer ?? {}) as { isTrue?: boolean; justification?: string };
   return (
     <View style={styles.stack}>
@@ -233,6 +242,7 @@ function TrueFalse({ payload, onChange, answer }: QuestionViewProps) {
 }
 
 function LongText({ onChange, answer, payload }: QuestionViewProps) {
+  const { colors, styles } = useQuestionTheme();
   const modelAnswer = String(payload.modelAnswer ?? '');
   return (
     <View style={styles.stack}>
@@ -251,6 +261,7 @@ function LongText({ onChange, answer, payload }: QuestionViewProps) {
 }
 
 function ShortTextOrOpen({ payload, onChange, answer }: QuestionViewProps) {
+  const { colors, styles } = useQuestionTheme();
   const keywords = strArray(payload.keywords);
   return (
     <View style={styles.stack}>
@@ -270,7 +281,9 @@ function ShortTextOrOpen({ payload, onChange, answer }: QuestionViewProps) {
   );
 }
 
-const styles = StyleSheet.create({
+function useQuestionTheme() {
+  const { colors } = useTheme();
+  const styles = useMemo(() => StyleSheet.create({
   stack: { gap: space.md },
   option: {
     padding: space.lg,
@@ -313,4 +326,6 @@ const styles = StyleSheet.create({
   revealButton: { alignItems: 'center', padding: space.md },
   revealText: { ...typography.bodyMedium, color: colors.primary, fontWeight: '600' },
   helpText: { ...typography.caption, color: colors.textTertiary },
-});
+  }), [colors]);
+  return { colors, styles };
+}
