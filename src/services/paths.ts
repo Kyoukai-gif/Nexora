@@ -2,26 +2,29 @@ import { getSupabase } from '@/infrastructure/supabase';
 import { invokeEdgeFunction } from '@/infrastructure/edge-functions';
 import { toAppError } from '@/core/errors';
 import { buildSchedule, buildModules, unlockNext, pathProgress, type SchedulableConcept, type TimeBudget, type PathActivity } from '@/domain';
-import type { LearningPath, LearningActivityRow, UUID } from '@/types/models';
+import type { LearningPath, LearningActivityRow, LearningModuleRow, UUID } from '@/types/models';
+import { cachedQuery } from './cache';
 
 export async function listPaths(userId: UUID): Promise<LearningPath[]> {
-  const supabase = getSupabase();
-  const { data, error } = await supabase
-    .from('learning_paths')
-    .select('*')
-    .eq('user_id', userId)
-    .in('status', ['active', 'completed'])
-    .order('created_at', { ascending: false });
-  if (error) throw toAppError(error);
-  return (data ?? []).map((row) => ({
-    id: row.id as string,
-    userId: row.user_id as string,
-    assessmentId: row.assessment_id as string,
-    status: row.status as LearningPath['status'],
-    plan: row.plan as LearningPath['plan'],
-    createdAt: row.created_at as string,
-    updatedAt: row.updated_at as string,
-  }));
+  return cachedQuery(`paths:${userId}`, async () => {
+    const supabase = getSupabase();
+    const { data, error } = await supabase
+      .from('learning_paths')
+      .select('*')
+      .eq('user_id', userId)
+      .in('status', ['active', 'completed'])
+      .order('created_at', { ascending: false });
+    if (error) throw toAppError(error);
+    return (data ?? []).map((row) => ({
+      id: row.id as string,
+      userId: row.user_id as string,
+      assessmentId: row.assessment_id as string,
+      status: row.status as LearningPath['status'],
+      plan: row.plan as LearningPath['plan'],
+      createdAt: row.created_at as string,
+      updatedAt: row.updated_at as string,
+    }));
+  });
 }
 
 export async function getActivity(activityId: UUID): Promise<LearningActivityRow | null> {
@@ -73,6 +76,23 @@ export async function listActivities(pathId: UUID): Promise<LearningActivityRow[
   }));
 }
 
+export async function listModules(pathId: UUID): Promise<LearningModuleRow[]> {
+  const supabase = getSupabase();
+  const { data, error } = await supabase
+    .from('learning_modules')
+    .select('*')
+    .eq('path_id', pathId)
+    .order('order_index');
+  if (error) throw toAppError(error);
+  return (data ?? []).map((row) => ({
+    id: row.id as string,
+    pathId: row.path_id as string,
+    phase: row.phase as LearningModuleRow['phase'],
+    title: row.title as string,
+    orderIndex: row.order_index as number,
+  }));
+}
+
 export async function generatePath(input: {
   userId: UUID;
   assessmentId: UUID;
@@ -82,6 +102,16 @@ export async function generatePath(input: {
 }): Promise<LearningPath> {
   const plan = buildSchedule(input.concepts, input.budget);
   const supabase = getSupabase();
+  const lessonIds = input.concepts.map((concept) => concept.conceptId);
+  let conceptIds: string[] = [];
+  if (lessonIds.length > 0) {
+    const { data: knowledgeRows, error: knowledgeError } = await supabase
+      .from('extracted_knowledge')
+      .select('id')
+      .in('lesson_id', lessonIds);
+    if (knowledgeError) throw toAppError(knowledgeError);
+    conceptIds = (knowledgeRows ?? []).map((row) => row.id as string);
+  }
   const { data, error } = await supabase
     .from('learning_paths')
     .insert({
@@ -107,7 +137,7 @@ export async function generatePath(input: {
       path_id: data.id as string,
       kind: a.kind,
       title: a.title,
-      concept_ids: input.concepts.map((c) => c.conceptId),
+      concept_ids: conceptIds,
       status: a.status,
       mastery_gate_score: a.masteryGateScore,
       best_score: 0,
@@ -117,16 +147,32 @@ export async function generatePath(input: {
     if (actError) throw toAppError(actError);
   }
 
-  invokeEdgeFunction<{ pathId: string }, { status: string }>('generate-path-exercises', {
-    pathId: data.id as string,
-  }).catch(() => undefined);
+  let generationWarning: string | null = null;
+  try {
+    const generation = await invokeEdgeFunction<{ pathId: string }, { status: string }>('generate-path-exercises', {
+      pathId: data.id as string,
+    });
+    if (generation.status !== 'done') {
+      generationWarning = 'Le parcours est enregistré, mais aucun exercice n’a pu être pré-généré. Ajoute du contenu analysé puis réessaie depuis une activité.';
+    }
+  } catch {
+    generationWarning = 'Le parcours est enregistré, mais la pré-génération des exercices a échoué. Tu pourras les générer depuis une activité.';
+  }
+  const finalPlan = generationWarning && !plan.warning ? { ...plan, warning: generationWarning } : plan;
+  if (generationWarning) {
+    const { error: planError } = await supabase
+      .from('learning_paths')
+      .update({ plan: finalPlan, updated_at: new Date().toISOString() })
+      .eq('id', data.id as string);
+    if (planError) throw toAppError(planError);
+  }
 
   return {
     id: data.id as string,
     userId: data.user_id as string,
     assessmentId: data.assessment_id as string,
     status: data.status as LearningPath['status'],
-    plan,
+    plan: finalPlan,
     createdAt: data.created_at as string,
     updatedAt: data.updated_at as string,
   };

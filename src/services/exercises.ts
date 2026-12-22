@@ -42,9 +42,13 @@ export async function requestGeneratedQuestions(input: {
     difficulty: input.difficulty,
   });
   const supabase = getSupabase();
+  const { data: userData, error: userError } = await supabase.auth.getUser();
+  if (userError) throw toAppError(userError);
+  const userId = userData.user?.id;
+  if (!userId) throw toAppError(new Error('not authenticated'));
   const rows = result.questions.map((q) => ({
     activity_id: input.activityId,
-    user_id: (supabase.auth as unknown as { currentSession?: { user?: { id: string } } }).currentSession?.user?.id,
+    user_id: userId,
     concept_id: q.conceptId,
     type: q.type,
     prompt: q.prompt,
@@ -213,6 +217,9 @@ export async function recordAnswer(input: RecordAnswerInput): Promise<RecordAnsw
     }
     void reviewRow;
   }
+
+  const { error: xpError } = await supabase.rpc('add_xp', { amount: xpGained });
+  if (xpError) throw toAppError(xpError);
 
   return { answerId: answerRow.id as string, mastery, errorRecorded, xpGained };
 }

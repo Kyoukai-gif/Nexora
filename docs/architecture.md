@@ -39,7 +39,7 @@ Architecture feature-based en couches, avec séparation stricte entre logique m�
 | `correction.ts` | Scoring par type : exact match (normalisation accents), mots-clés (fuzzy, seuil 70 %), trous, QCM multiple (pénalité des faux positifs), classement (60 % positions + 40 % adjacences), associations. |
 | `grade-estimation.ts` | Estimation /20 pondérée par importance, intervalle d'incertitude (tentatives, péremption > 7 j, taux d'erreurs), confiance low/medium/high, facteurs explicatifs. |
 | `errors-taxonomy.ts` | Classification en 6 types (connaissance, mémorisation, compréhension, raisonnement, inattention, méthodologie), résolution progressive (1 validation → candidate, 3 → résolue), rechute remise à zéro. |
-| `path-assembly.ts` | 5 phases pédagogiques, allègement pour contenus courts, déblocage par seuil de maîtrise (65), progression du parcours. |
+| `path-assembly.ts` | 6 niveaux pédagogiques Novia, allègement pour contenus courts, déblocage par seuil de maîtrise (65), progression du parcours. |
 | `xp.ts` | XP par événement (maîtrise > activité > temps), niveaux (croissance ×1.15), objectif quotidien. |
 
 ### Services (`src/services/`)
@@ -57,7 +57,7 @@ Un score obtenu après affichage de la solution est marqué « aidé » : il ne 
 
 ### Schéma PostgreSQL (`supabase/migrations/0001_initial_schema.sql`)
 
-24 tables : `profiles`, `subjects`, `chapters`, `lessons`, `lesson_documents`, `ai_content_versions`, `extracted_knowledge`, `assessments`, `assessment_lessons`, `learning_paths`, `learning_modules`, `learning_activities`, `exercise_questions`, `user_answers`, `knowledge_mastery`, `review_schedules`, `error_records`, `study_sessions`, `user_statistics`, `achievements`, `user_achievements`, `subscriptions`, `notification_preferences`, `ai_cache`.
+Schéma initial et migration `0002_novia_spec.sql` : profils, matières, chapitres, leçons, documents, analyses, parcours, modules, activités, questions, réponses, erreurs, sessions, statistiques, badges, abonnements, préférences, notifications et Novas.
 
 - RLS activée partout, politiques owner-only (`auth.uid() = user_id`), jointures sécurisées pour modules/activités.
 - Trigger `handle_new_user` (création du profil + préférences).
@@ -74,11 +74,11 @@ Un score obtenu après affichage de la solution est marqué « aidé » : il ne 
 
 ## Design system (`src/theme/`)
 
-Tokens centralisés : palette (Primary #2563EB, Midnight #111827, Error #EF4444, Accent #8B5CF6…), Inter 400/500/600/700 (Display 28–32 → Caption 12), grille 4 px, rayons 12–18 px, ombres diffuses légères, palette de couleurs matières. Composants UI : Button, Card, TextField, Badge, ProgressBar, Skeleton (Reanimated), EmptyState, ErrorBanner. Micro-interactions Reanimated, feedback haptique ciblé.
+Tokens centralisés : palettes Novia claire et sombre (#526DE5 / #7188F5), Inter 400/500/600/700, grille 4 px, rayons 10–24 px. Composants UI : Button, Card, TextField, Badge, ProgressBar, Skeleton (Reanimated), EmptyState, ErrorBanner. Thème système/clair/sombre persisté localement, micro-interactions et feedback haptique ciblé.
 
 ## Décisions notables
 
 - **Séparation IA / métier / UI** : le domaine ne connaît ni l'IA ni Supabase ; l'IA produit des payloads validés, la correction et la maîtrise restent déterministes et testables.
 - **Maîtrise ≠ temps passé** : XP et déblocage reposent sur scores, séries autonomes et rétentions vérifiées.
 - **Honnêteté pédagogique** : couverture incomplète signalée, estimation de note toujours accompagnée d'un intervalle et de facteurs, aucune garantie de résultat.
-- **Entitlements serveur** : limites Free/Plus/Premium vérifiées avant génération ; aucune simulation de paiement.
+- **Entitlements serveur** : limites GRATUIT/PRO/PREMIUM vérifiées avant génération ; aucune simulation de paiement.

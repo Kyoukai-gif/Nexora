@@ -1,43 +1,81 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { View, Text, StyleSheet, ScrollView } from 'react-native';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { View, Text, StyleSheet, ScrollView, Animated } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import * as Haptics from 'expo-haptics';
+import * as Haptics from '@/utils/haptics';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { queryKeys } from '@/hooks/use-queries';
 import * as exercisesService from '@/services/exercises';
 import * as pathsService from '@/services/paths';
+import { clearActivityProgress, loadActivityProgress, saveActivityProgress } from '@/services/progress';
+import * as novasService from '@/services/novas';
 import { evaluate } from '@/features/exercises/evaluator';
 import { AnswerInput } from '@/features/exercises/QuestionView';
 import { useSessionStore } from '@/store/session-store';
 import { toAppError } from '@/core/errors';
-import { colors, typography, radius, space } from '@/theme';
+import { typography, radius, space, useTheme, useReduceMotion } from '@/theme';
 import { Button, Card, Badge, ScreenHeader, ErrorBanner, SkeletonList, ProgressBar } from '@/components/ui';
 import type { CorrectionResult, ExerciseType } from '@/domain/types';
 import type { ExerciseQuestion, LearningActivityRow } from '@/types/models';
 
 const ACTIVITY_TO_TYPES: Record<string, ExerciseType[]> = {
   guided_reading: ['flashcard'],
+  concept_explanation: ['flashcard', 'short_answer'],
+  visual_explanation: ['diagram_identification', 'short_answer'],
+  narrated_explanation: ['oral_explanation', 'short_answer'],
+  synthesis: ['open_question', 'flashcard'],
   comprehension_questions: ['mcq_single', 'short_answer'],
   memorization: ['cloze', 'matching'],
   flashcards: ['flashcard'],
   written_recall: ['open_question'],
+  spaced_recall: ['flashcard', 'short_answer'],
+  mastery_check: ['mcq_single', 'cloze'],
   open_questions: ['open_question', 'short_answer'],
   application_exercise: ['mcq_multiple', 'problem_solving', 'chronological_order'],
   document_analysis: ['document_analysis'],
+  timed_practice: ['problem_solving', 'open_question'],
   targeted_review: ['true_false_justified', 'cloze'],
   delayed_recall: ['short_answer', 'reformulation'],
+  mechanism_analysis: ['problem_solving', 'open_question'],
+  deepening_exercise: ['problem_solving', 'open_question'],
+  reasoning_exercise: ['problem_solving', 'logical_order'],
+  intermediate_questions: ['mcq_single', 'short_answer'],
+  application_situations: ['problem_solving', 'chronological_order'],
+  knowledge_assessment: ['mcq_single', 'open_question', 'problem_solving'],
   mock_exam: ['mcq_single', 'open_question', 'cloze', 'true_false_justified'],
   final_validation: ['mcq_single', 'open_question'],
 };
+
+const EXTENDED_ACTIVITIES = new Set([
+  'open_questions',
+  'application_exercise',
+  'document_analysis',
+  'timed_practice',
+  'mechanism_analysis',
+  'deepening_exercise',
+  'reasoning_exercise',
+  'intermediate_questions',
+  'application_situations',
+  'knowledge_assessment',
+]);
+
+const ADVANCED_ACTIVITIES = new Set([
+  'mechanism_analysis',
+  'deepening_exercise',
+  'reasoning_exercise',
+  'knowledge_assessment',
+  'mock_exam',
+]);
 
 export default function ActivityScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const styles = useActivityStyles();
   const qc = useQueryClient();
   const [index, setIndex] = useState(0);
-  const [answer, setAnswer] = useState<unknown>(null);
+  const [answers, setAnswers] = useState<Record<string, unknown>>({});
+  const [progressLoaded, setProgressLoaded] = useState(false);
   const [correction, setCorrection] = useState<CorrectionResult | null>(null);
   const [aided, setAided] = useState(false);
   const [startedAt] = useState(Date.now());
@@ -45,6 +83,19 @@ export default function ActivityScreen() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [finished, setFinished] = useState<{ score: number } | null>(null);
+  const [novasMessage, setNovasMessage] = useState<string | null>(null);
+  const reduceMotion = useReduceMotion();
+  const rewardAnimation = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    if (!novasMessage) return;
+    if (reduceMotion) {
+      rewardAnimation.setValue(1);
+      return;
+    }
+    rewardAnimation.setValue(0);
+    Animated.timing(rewardAnimation, { toValue: 1, duration: 300, useNativeDriver: true }).start();
+  }, [novasMessage, reduceMotion, rewardAnimation]);
 
   const { data: activity } = useQuery({
     queryKey: ['activity', id],
@@ -65,6 +116,11 @@ export default function ActivityScreen() {
 
   const questionsList = questions ?? [];
   const current = questionsList[index];
+  const answer = current ? answers[current.id] ?? null : null;
+  const updateAnswer = (value: unknown) => {
+    if (!current) return;
+    setAnswers((previous) => ({ ...previous, [current.id]: value }));
+  };
   const begin = useSessionStore((s) => s.begin);
   const recordAnswerResult = useSessionStore((s) => s.recordAnswerResult);
   const endSession = useSessionStore((s) => s.end);
@@ -74,19 +130,45 @@ export default function ActivityScreen() {
     return () => endSession();
   }, [activityRow?.id]);
 
+  useEffect(() => {
+    let active = true;
+    void loadActivityProgress(id).then((progress) => {
+      if (!active) return;
+      if (progress) {
+        setIndex(progress.index);
+        setAnswers(progress.answers);
+      }
+      setProgressLoaded(true);
+    }).catch(() => {
+      if (active) setProgressLoaded(true);
+    });
+    return () => {
+      active = false;
+    };
+  }, [id]);
+
+  useEffect(() => {
+    if (!progressLoaded) return;
+    void saveActivityProgress({ activityId: id, index, answers }).catch(() => undefined);
+  }, [id, index, answers, progressLoaded]);
+
   const ensureQuestions = async () => {
     if (!activityRow || questionsList.length > 0) return;
     setBusy(true);
     setError(null);
     try {
       const types = ACTIVITY_TO_TYPES[activityRow.kind] ?? ['mcq_single'];
-      await exercisesService.requestGeneratedQuestions({
+      const generated = await exercisesService.requestGeneratedQuestions({
         activityId: activityRow.id,
         conceptIds: activityRow.conceptIds,
-        count: 5,
+        count: activityRow.kind === 'mock_exam' ? 30 : EXTENDED_ACTIVITIES.has(activityRow.kind) ? 25 : 5,
         types,
-        difficulty: 5,
+        difficulty: ADVANCED_ACTIVITIES.has(activityRow.kind) ? 8 : EXTENDED_ACTIVITIES.has(activityRow.kind) ? 6 : 4,
       });
+      if (generated.length === 0) {
+        setError('Aucun exercice n’a pu être généré. Vérifie que les notions du cours ont bien été analysées.');
+        return;
+      }
       qc.invalidateQueries({ queryKey: ['questions', id] });
     } catch (e) {
       setError(toAppError(e).userMessage);
@@ -116,6 +198,8 @@ export default function ActivityScreen() {
         aided,
         responseTimeMs: Date.now() - startedAt,
       });
+      await qc.invalidateQueries({ queryKey: ['profile'] });
+      await qc.invalidateQueries({ queryKey: ['achievements'] });
       Haptics.notificationAsync(
         result.verdict === 'correct'
           ? Haptics.NotificationFeedbackType.Success
@@ -132,7 +216,6 @@ export default function ActivityScreen() {
     if (!activityRow) return;
     if (index + 1 < questionsList.length) {
       setIndex(index + 1);
-      setAnswer(null);
       setCorrection(null);
       setAided(false);
       return;
@@ -141,7 +224,15 @@ export default function ActivityScreen() {
     try {
       const avg = scores.length > 0 ? scores.reduce((a, b) => a + b, 0) / scores.length : 0;
       await pathsService.updateActivityStatus(activityRow, allActivities ?? [], avg * 100);
+      try {
+        const reward = await novasService.awardNovasForActivity(activityRow.id);
+        setNovasMessage(reward.awarded ? `+10 Novas · solde confirmé : ${reward.balance}` : `Solde Novas : ${reward.balance}`);
+        await qc.invalidateQueries({ queryKey: ['novas'] });
+      } catch {
+        setNovasMessage('Le gain de Novas est momentanément indisponible ; ta progression est néanmoins enregistrée.');
+      }
       qc.invalidateQueries({ queryKey: queryKeys.activities(activityRow.pathId) });
+      await clearActivityProgress(id);
       setFinished({ score: avg * 100 });
     } catch (e) {
       setError(toAppError(e).userMessage);
@@ -173,6 +264,19 @@ export default function ActivityScreen() {
                 ? 'Critères de maîtrise atteints : la suite se débloque.'
                 : 'Reprenez cette activité plus tard pour consolider : la maîtrise exige un rappel sans aide.'}
             </Text>
+            {novasMessage ? (
+              <Animated.Text
+                style={[
+                  styles.aidedNote,
+                  {
+                    opacity: rewardAnimation,
+                    transform: [{ translateY: rewardAnimation.interpolate({ inputRange: [0, 1], outputRange: [8, 0] }) }],
+                  },
+                ]}
+              >
+                {novasMessage}
+              </Animated.Text>
+            ) : null}
           </Card>
           <Button title="Retour au parcours" onPress={() => router.back()} style={{ marginTop: space.xl }} />
         </View>
@@ -216,7 +320,7 @@ export default function ActivityScreen() {
                 prompt={current.prompt}
                 payload={current.payload}
                 answer={answer}
-                onChange={(a) => setAnswer(a)}
+                onChange={updateAnswer}
               />
             </Card>
 
@@ -287,7 +391,9 @@ function typeLabel(type: ExerciseType): string {
   return labels[type] ?? 'Exercice';
 }
 
-const styles = StyleSheet.create({
+function useActivityStyles() {
+  const { colors } = useTheme();
+  return useMemo(() => StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.background },
   body: { padding: space.xl, gap: space.lg },
   progressWrap: { paddingHorizontal: space.xl, marginBottom: space.md },
@@ -304,4 +410,5 @@ const styles = StyleSheet.create({
   finishTitle: { ...typography.h2, color: colors.primary, marginBottom: space.md },
   finishText: { ...typography.body, color: colors.textSecondary },
   footer: { paddingHorizontal: space.xl },
-});
+  }), [colors]);
+}

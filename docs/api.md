@@ -64,20 +64,22 @@ Génère des exercices pour une liste de notions, avec cache 24 h (hash SHA-256 
 Pré-génère les questions d'une activité de parcours selon son type (`guided_reading`, `flashcards`, `mock_exam`, …).
 
 ```jsonc
-{ "activityId": "uuid" }
-// → { "questions": [ … mêmes formes que generate-exercises ] }
+{ "pathId": "uuid" }
+// → { "status": "done", "created": 24 }
 ```
 
 ## RPC PostgreSQL
 
 | Fonction | Signature | Rôle |
 |---|---|---|
-| `add_xp` | `add_xp(p_amount int)` | Ajoute de l'XP au profil courant (atomique, RLS owner-only). |
+| `add_xp` | `add_xp(p_amount int)` | Met à jour l'XP et la série quotidienne du profil courant. |
+| `award_activity_novas` | `award_activity_novas(activity_id uuid)` | Accorde 10 Novas une seule fois pour une activité appartenant à l'utilisateur. |
+| `sync_achievements` | `sync_achievements()` | Recalcule les badges à partir des événements réels. |
 | `delete_my_data` | `delete_my_data()` | Suppression RGPD complète des données de l'utilisateur appelant. |
 
 ## Base de données — tables principales
 
-`profiles`, `subjects`, `chapters`, `lessons`, `lesson_documents`, `ai_content_versions`, `extracted_knowledge`, `assessments`, `assessment_lessons`, `learning_paths`, `learning_modules`, `learning_activities`, `exercise_questions`, `user_answers`, `knowledge_mastery`, `review_schedules`, `error_records`, `study_sessions`, `user_statistics`, `achievements`, `user_achievements`, `subscriptions`, `notification_preferences`, `ai_cache`.
+`profiles`, `subjects`, `chapters`, `lessons`, `lesson_documents`, `ai_content_versions`, `extracted_knowledge`, `assessments`, `assessment_lessons`, `learning_paths`, `learning_modules`, `learning_activities`, `exercise_questions`, `user_answers`, `knowledge_mastery`, `review_schedules`, `error_records`, `study_sessions`, `user_statistics`, `achievements`, `user_achievements`, `subscriptions`, `notification_preferences`, `notifications`, `novas`, `novas_transactions`, `ai_cache`.
 
 Contraintes générales : clés primaires UUID, clés étrangères avec `ON DELETE CASCADE` dans la chaîne de propriété, colonnes `created_at` / `updated_at`, suppression douce (`deleted_at`) sur les contenus, RLS owner-only partout (`auth.uid() = user_id`), politiques de jointure pour les modules/activités de parcours.
 
@@ -87,8 +89,8 @@ Limites vérifiées côté serveur avant génération de parcours :
 
 | Plan | Prix | Parcours actifs | Génération IA | Analytics |
 |---|---|---|---|---|
-| Free | 0 € | limité | essentielle | fondamentales |
-| Plus | 2,99 €/mois | supérieur | améliorée | détaillées |
-| Premium | 7,99 €/mois | étendu | complète | avancées |
+| GRATUIT | 0 € | limité | essentielle | fondamentales |
+| PRO | 2,99 €/mois | supérieur | améliorée | détaillées |
+| PREMIUM | 7,99 €/mois | étendu | complète | avancées |
 
 Achat intégré via RevenueCat (StoreKit / Google Play Billing) ; aucun abonnement n'est actif sans validation du fournisseur de paiement. Consentement parental requis pour les mineurs (seuil configurable, 15 ans par défaut).

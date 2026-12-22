@@ -22,15 +22,28 @@ export type ExerciseType =
 
 export type ActivityKind =
   | 'guided_reading'
+  | 'concept_explanation'
+  | 'visual_explanation'
+  | 'narrated_explanation'
+  | 'synthesis'
   | 'comprehension_questions'
   | 'memorization'
   | 'flashcards'
   | 'written_recall'
+  | 'spaced_recall'
+  | 'mastery_check'
   | 'open_questions'
   | 'application_exercise'
   | 'document_analysis'
+  | 'timed_practice'
   | 'targeted_review'
   | 'delayed_recall'
+  | 'mechanism_analysis'
+  | 'deepening_exercise'
+  | 'reasoning_exercise'
+  | 'intermediate_questions'
+  | 'application_situations'
+  | 'knowledge_assessment'
   | 'mock_exam'
   | 'final_validation';
 
@@ -38,8 +51,20 @@ export type LearningPhase =
   | 'understand'
   | 'learn'
   | 'practice'
+  | 'deepen'
+  | 'bilan'
+  | 'mock_exam'
   | 'consolidate'
   | 'simulate';
+
+export const NOVIA_LEARNING_PHASES = [
+  'understand',
+  'learn',
+  'practice',
+  'deepen',
+  'bilan',
+  'mock_exam',
+] as const;
 
 export type ActivityStatus = 'locked' | 'available' | 'in_progress' | 'completed' | 'mastered';
 

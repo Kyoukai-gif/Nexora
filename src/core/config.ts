@@ -11,6 +11,6 @@ export const supabaseAnonKey = readEnv('EXPO_PUBLIC_SUPABASE_ANON_KEY') ?? '';
 export const isSupabaseConfigured = supabaseUrl.length > 0 && supabaseAnonKey.length > 0;
 
 export const APP = {
-  name: 'Reviza',
+  name: 'Novia',
   version: '0.1.0',
 } as const;

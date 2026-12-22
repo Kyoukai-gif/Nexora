@@ -62,6 +62,8 @@ export async function updateNotificationPreferences(userId: UUID, prefs: Notific
 
 export async function listAchievements(userId: UUID): Promise<UserAchievement[]> {
   const supabase = getSupabase();
+  const { error: syncError } = await supabase.rpc('sync_achievements');
+  if (syncError) throw toAppError(syncError);
   const { data, error } = await supabase
     .from('user_achievements')
     .select('*')

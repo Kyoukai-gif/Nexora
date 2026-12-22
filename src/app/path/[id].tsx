@@ -1,69 +1,93 @@
-import React from 'react';
-import { View, Text, StyleSheet, ScrollView } from 'react-native';
+import React, { useState } from 'react';
+import { View, Text, StyleSheet, ScrollView, Pressable } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Lock, Circle, CircleDot, CheckCircle2, Award, Play } from 'lucide-react-native';
-import * as Haptics from 'expo-haptics';
-import { useActivities, usePaths, useAssessments } from '@/hooks/use-queries';
+import { Lock, CheckCircle2, Play } from 'lucide-react-native';
+import * as Haptics from '@/utils/haptics';
+import { useAuthStore } from '@/store/auth-store';
+import { useActivities, useModules, usePaths, useAssessments } from '@/hooks/use-queries';
 import { computePathProgress } from '@/services/paths';
-import { colors, typography, radius, space } from '@/theme';
+import { phaseDescription, phaseTitle } from '@/domain/path-assembly';
+import type { LearningActivityRow, LearningModuleRow } from '@/types/models';
+import { radius, space, typography, useTheme } from '@/theme';
 import { Card, Badge, SkeletonList, ScreenHeader, ProgressBar, Button, EmptyState } from '@/components/ui';
-import type { LearningActivityRow } from '@/types/models';
-import type { ActivityStatus } from '@/domain/types';
 
-const STATUS_META: Record<ActivityStatus, { icon: React.ReactNode; tone: 'neutral' | 'primary' | 'success' | 'warning'; label: string }> = {
-  locked: { icon: <Lock size={16} color={colors.textTertiary} />, tone: 'neutral', label: 'Verrouillé' },
-  available: { icon: <Circle size={16} color={colors.primary} />, tone: 'primary', label: 'Disponible' },
-  in_progress: { icon: <CircleDot size={16} color={colors.warning} />, tone: 'warning', label: 'En cours' },
-  completed: { icon: <CheckCircle2 size={16} color={colors.primary} />, tone: 'primary', label: 'Terminé' },
-  mastered: { icon: <Award size={16} color={colors.success} />, tone: 'success', label: 'Maîtrisé' },
-};
+type LevelState = 'locked' | 'available' | 'in_progress' | 'completed';
 
 export default function PathScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { data: activities, isLoading } = useActivities(id);
-  const { data: paths } = usePaths(null);
-  const { data: assessments } = useAssessments(null);
-  const path = (paths ?? []).find((p) => p.id === id);
-  const assessment = (assessments ?? []).find((a) => a.id === path?.assessmentId);
+  const { colors } = useTheme();
+  const userId = useAuthStore((state) => state.userId);
+  const { data: activities, isLoading: loadingActivities, isError } = useActivities(id);
+  const { data: modules, isLoading: loadingModules } = useModules(id);
+  const { data: paths } = usePaths(userId);
+  const { data: assessments } = useAssessments(userId);
+  const [lockedMessage, setLockedMessage] = useState<string | null>(null);
+  const path = (paths ?? []).find((candidate) => candidate.id === id);
+  const assessment = (assessments ?? []).find((candidate) => candidate.id === path?.assessmentId);
   const progress = computePathProgress(activities ?? []);
-  const next = activities?.find((a) => a.status === 'available' || a.status === 'in_progress');
+  const next = activities?.find((activity) => activity.status === 'available' || activity.status === 'in_progress');
+  const loading = loadingActivities || loadingModules;
+
+  const openLevel = (module: LearningModuleRow) => {
+    const levelActivities = (activities ?? []).filter((activity) => activity.moduleId === module.id);
+    const state = levelState(levelActivities);
+    if (state === 'locked') {
+      setLockedMessage('Termine le niveau précédent avec le score de maîtrise requis pour débloquer celui-ci.');
+      return;
+    }
+    const target = levelActivities.find((activity) => activity.status === 'in_progress')
+      ?? levelActivities.find((activity) => activity.status === 'available')
+      ?? levelActivities[0];
+    if (target) {
+      void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+      router.push(`/activity/${target.id}`);
+    }
+  };
 
   return (
-    <View style={[styles.safe, { paddingTop: insets.top }]}>
+    <View style={[styles.safe, { paddingTop: insets.top, backgroundColor: colors.background }]}>
       <ScreenHeader
-        title={assessment?.title ?? 'Parcours'}
+        title={assessment?.title ?? 'Parcours Novia'}
         subtitle={assessment ? `Contrôle le ${new Date(assessment.assessmentDate).toLocaleDateString('fr-FR')}` : undefined}
       />
       <View style={styles.progressWrap}>
-        <ProgressBar progress={progress.completedRatio} />
-        <Text style={styles.progressText}>
+        <ProgressBar progress={progress.completedRatio} color={colors.primary} />
+        <Text style={[styles.progressText, { color: colors.textSecondary }]}>
           {Math.round(progress.completedRatio * 100)}% complété · {Math.round(progress.masteredRatio * 100)}% maîtrisé
         </Text>
       </View>
 
-      {isLoading ? (
-        <View style={styles.body}><SkeletonList rows={5} /></View>
-      ) : (activities ?? []).length === 0 ? (
+      {loading ? (
+        <View style={styles.body}><SkeletonList rows={6} /></View>
+      ) : isError ? (
         <View style={styles.body}>
-          <EmptyState title="Parcours vide" description="Les activités n'ont pas encore été générées." />
+          <EmptyState title="Parcours indisponible" description="Les données du parcours n’ont pas pu être chargées. Vérifie ta connexion." />
+        </View>
+      ) : (modules ?? []).length === 0 ? (
+        <View style={styles.body}>
+          <EmptyState title="Parcours vide" description="Les niveaux n’ont pas encore été générés. Réessaie depuis la création du contrôle." />
         </View>
       ) : (
         <ScrollView contentContainerStyle={styles.timeline}>
-          {(activities ?? []).map((activity, index) => (
-            <ActivityNode
-              key={activity.id}
-              activity={activity}
-              isLast={index === (activities ?? []).length - 1}
-              onPress={() => {
-                if (activity.status === 'locked') return;
-                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                router.push(`/activity/${activity.id}`);
-              }}
-            />
-          ))}
+          {lockedMessage ? <Text style={[styles.lockedMessage, { color: colors.warning }]}>{lockedMessage}</Text> : null}
+          {(modules ?? []).map((module, index) => {
+            const levelActivities = (activities ?? []).filter((activity) => activity.moduleId === module.id);
+            const state = levelState(levelActivities);
+            return (
+              <LevelCard
+                key={module.id}
+                module={module}
+                index={index}
+                state={state}
+                activities={levelActivities}
+                isLast={index === (modules ?? []).length - 1}
+                onPress={() => openLevel(module)}
+              />
+            );
+          })}
         </ScrollView>
       )}
 
@@ -80,48 +104,85 @@ export default function PathScreen() {
   );
 }
 
-function ActivityNode({ activity, isLast, onPress }: { activity: LearningActivityRow; isLast: boolean; onPress: () => void }) {
-  const meta = STATUS_META[activity.status];
-  const locked = activity.status === 'locked';
+function levelState(activities: LearningActivityRow[]): LevelState {
+  if (activities.length === 0 || activities.every((activity) => activity.status === 'locked')) return 'locked';
+  if (activities.every((activity) => activity.status === 'completed' || activity.status === 'mastered')) return 'completed';
+  if (activities.some((activity) => activity.status === 'in_progress' || activity.status === 'completed' || activity.status === 'mastered')) return 'in_progress';
+  return 'available';
+}
+
+function LevelCard({
+  module,
+  index,
+  state,
+  activities,
+  isLast,
+  onPress,
+}: {
+  module: LearningModuleRow;
+  index: number;
+  state: LevelState;
+  activities: LearningActivityRow[];
+  isLast: boolean;
+  onPress: () => void;
+}) {
+  const { colors } = useTheme();
+  const completedCount = activities.filter((activity) => activity.status === 'completed' || activity.status === 'mastered').length;
+  const badge = state === 'locked'
+    ? { label: 'Verrouillé', tone: 'neutral' as const }
+    : state === 'completed'
+      ? { label: 'Terminé', tone: 'success' as const }
+      : state === 'in_progress'
+        ? { label: 'En cours', tone: 'primary' as const }
+        : { label: 'Disponible', tone: 'primary' as const };
   return (
     <View style={styles.nodeRow}>
       <View style={styles.nodeColumn}>
-        <View style={[styles.nodeDot, locked && styles.nodeDotLocked]}>{meta.icon}</View>
-        {!isLast ? <View style={[styles.connector, locked && styles.connectorLocked]} /> : null}
-      </View>
-      <Card onPress={locked ? undefined : onPress} style={{ flex: 1, marginBottom: space.lg, opacity: locked ? 0.6 : 1 }}>
-        <View style={styles.activityRow}>
-          <View style={{ flex: 1 }}>
-            <Text style={styles.activityTitle}>{activity.title}</Text>
-            <Text style={styles.activitySub}>
-              Seuil de maîtrise : {activity.masteryGateScore}%
-              {activity.bestScore > 0 ? ` · meilleur score : ${Math.round(activity.bestScore)}%` : ''}
-            </Text>
-          </View>
-          <Badge label={meta.label} tone={meta.tone} />
+        <View style={[
+          styles.nodeDot,
+          { backgroundColor: state === 'locked' ? colors.backgroundSecondary : state === 'completed' ? colors.successSoft : colors.primarySoft },
+          { borderColor: state === 'locked' ? colors.border : state === 'completed' ? colors.success : colors.primary },
+        ]}>
+          {state === 'locked' ? <Lock size={16} color={colors.textTertiary} /> : state === 'completed' ? <CheckCircle2 size={16} color={colors.success} /> : <Text style={[styles.nodeNumber, { color: colors.primary }]}>{index + 1}</Text>}
         </View>
-      </Card>
+        {!isLast ? <View style={[styles.connector, { backgroundColor: state === 'locked' ? colors.border : colors.primarySoft }]} /> : null}
+      </View>
+      <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={`${phaseTitle(module.phase)}, ${badge.label}`} style={{ flex: 1 }}>
+        <Card style={[styles.levelCard, state === 'locked' && { opacity: 0.62 }]}>
+          <View style={styles.levelHeader}>
+            <View style={styles.levelTitleWrap}>
+              <Text style={[styles.levelTitle, { color: colors.textPrimary }]}>{phaseTitle(module.phase)}</Text>
+              <Text style={[styles.levelDescription, { color: colors.textSecondary }]}>{phaseDescription(module.phase)}</Text>
+            </View>
+            <Badge label={badge.label} tone={badge.tone} />
+          </View>
+          <ProgressBar progress={activities.length === 0 ? 0 : completedCount / activities.length} color={state === 'completed' ? colors.success : colors.primary} />
+          <Text style={[styles.levelMeta, { color: colors.textSecondary }]}>
+            {completedCount} / {activities.length} étape(s) terminée(s)
+          </Text>
+        </Card>
+      </Pressable>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: colors.background },
+  safe: { flex: 1 },
   progressWrap: { paddingHorizontal: space.xl, gap: space.sm },
-  progressText: { ...typography.small, color: colors.textSecondary },
+  progressText: { ...typography.small },
   body: { padding: space.xl },
   timeline: { padding: space.xl, paddingTop: space.lg },
+  lockedMessage: { ...typography.small, marginBottom: space.lg },
   nodeRow: { flexDirection: 'row' },
-  nodeColumn: { alignItems: 'center', width: 36 },
-  nodeDot: {
-    width: 32, height: 32, borderRadius: 16, backgroundColor: colors.surface,
-    borderWidth: 1, borderColor: colors.border, alignItems: 'center', justifyContent: 'center',
-  },
-  nodeDotLocked: { backgroundColor: colors.surfaceSecondary },
-  connector: { width: 2, flex: 1, backgroundColor: colors.border, marginVertical: 4 },
-  connectorLocked: { backgroundColor: colors.surfaceSecondary },
-  activityRow: { flexDirection: 'row', alignItems: 'center', gap: space.md },
-  activityTitle: { ...typography.bodyMedium, color: colors.textPrimary, fontWeight: '600' },
-  activitySub: { ...typography.caption, color: colors.textSecondary, marginTop: 2 },
+  nodeColumn: { alignItems: 'center', width: 40 },
+  nodeDot: { width: 32, height: 32, borderRadius: 16, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  nodeNumber: { ...typography.caption, fontWeight: '700' },
+  connector: { width: 2, flex: 1, marginVertical: 4 },
+  levelCard: { flex: 1, marginBottom: space.lg, borderRadius: radius.card, gap: space.md },
+  levelHeader: { flexDirection: 'row', alignItems: 'flex-start', gap: space.md },
+  levelTitleWrap: { flex: 1, gap: 4 },
+  levelTitle: { ...typography.h3, fontWeight: '600' },
+  levelDescription: { ...typography.caption },
+  levelMeta: { ...typography.caption },
   footer: { paddingHorizontal: space.xl },
 });

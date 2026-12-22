@@ -1,4 +1,4 @@
--- Reviza — schéma initial
+-- Novia — schéma initial
 create extension if not exists "pgcrypto";
 
 -- ============ PROFILES ============

@@ -63,6 +63,7 @@ export async function getProfile(userId: UUID): Promise<Profile | null> {
     streakDays: data.streak_days as number,
     lastActiveDate: (data.last_active_date as string | null) ?? null,
     birthYear: (data.birth_year as number | null) ?? null,
+    onboardingAnswers: (data.onboarding_answers as Record<string, unknown> | undefined) ?? {},
     createdAt: data.created_at as string,
     updatedAt: data.updated_at as string,
   };
@@ -70,16 +71,12 @@ export async function getProfile(userId: UUID): Promise<Profile | null> {
 
 export async function updateProfile(userId: UUID, patch: Partial<Pick<Profile, 'displayName' | 'schoolLevel' | 'dailyGoalActivities' | 'birthYear'>>): Promise<void> {
   const supabase = getSupabase();
-  const { error } = await supabase
-    .from('profiles')
-    .update({
-      display_name: patch.displayName,
-      school_level: patch.schoolLevel,
-      daily_goal_activities: patch.dailyGoalActivities,
-      birth_year: patch.birthYear,
-      updated_at: new Date().toISOString(),
-    })
-    .eq('id', userId);
+  const values: Record<string, unknown> = { updated_at: new Date().toISOString() };
+  if (patch.displayName !== undefined) values.display_name = patch.displayName;
+  if (patch.schoolLevel !== undefined) values.school_level = patch.schoolLevel;
+  if (patch.dailyGoalActivities !== undefined) values.daily_goal_activities = patch.dailyGoalActivities;
+  if (patch.birthYear !== undefined) values.birth_year = patch.birthYear;
+  const { error } = await supabase.from('profiles').update(values).eq('id', userId);
   if (error) throw toAppError(error);
 }
 

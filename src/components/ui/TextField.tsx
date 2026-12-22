@@ -1,32 +1,47 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { TextInput, StyleSheet, Text, View, TextInputProps } from 'react-native';
-import { colors, typography, radius, space } from '@/theme';
+import { typography, radius, space, useTheme } from '@/theme';
 
 interface TextFieldProps extends TextInputProps {
   label?: string;
   error?: string;
+  valid?: boolean;
   multiline?: boolean;
 }
 
 export const TextField = React.forwardRef<TextInput, TextFieldProps>(
-  ({ label, error, multiline, style, ...props }, ref) => {
+  ({ label, error, valid, multiline, style, onFocus, onBlur, ...props }, ref) => {
+    const { colors } = useTheme();
+    const [focused, setFocused] = useState(false);
     return (
       <View style={styles.wrap}>
-        {label ? <Text style={styles.label}>{label}</Text> : null}
+        {label ? <Text style={[styles.label, { color: colors.textSecondary }]}>{label}</Text> : null}
         <TextInput
           ref={ref}
           placeholderTextColor={colors.textTertiary}
           multiline={multiline}
           accessibilityLabel={label}
+          onFocus={(event) => {
+            setFocused(true);
+            onFocus?.(event);
+          }}
+          onBlur={(event) => {
+            setFocused(false);
+            onBlur?.(event);
+          }}
           style={[
             styles.input,
+            {
+              backgroundColor: colors.surface,
+              borderColor: error ? colors.error : valid ? colors.success : focused ? colors.primary : colors.border,
+              color: colors.textPrimary,
+            },
             multiline && styles.multiline,
-            error ? styles.inputError : null,
             style,
           ]}
           {...props}
         />
-        {error ? <Text style={styles.error}>{error}</Text> : null}
+        {error ? <Text style={[styles.error, { color: colors.error }]}>{error}</Text> : null}
       </View>
     );
   },
@@ -35,18 +50,14 @@ TextField.displayName = 'TextField';
 
 const styles = StyleSheet.create({
   wrap: { marginBottom: space.lg },
-  label: { ...typography.caption, color: colors.textSecondary, marginBottom: 6 },
+  label: { ...typography.caption, marginBottom: 6 },
   input: {
-    backgroundColor: colors.surface,
     borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radius.md,
+    borderRadius: radius.small,
     paddingHorizontal: space.lg,
-    height: 50,
+    minHeight: 50,
     fontSize: 15,
-    color: colors.textPrimary,
   },
-  multiline: { height: 100, paddingTop: space.md, textAlignVertical: 'top' },
-  inputError: { borderColor: colors.error },
-  error: { ...typography.caption, color: colors.error, marginTop: 4 },
+  multiline: { minHeight: 100, paddingTop: space.md, textAlignVertical: 'top' },
+  error: { ...typography.caption, marginTop: 4 },
 });

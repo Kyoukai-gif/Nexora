@@ -17,15 +17,16 @@ function activity(overrides: Partial<PathActivity> = {}): PathActivity {
 }
 
 describe('assemblage de parcours', () => {
-  it('construit les 5 phases dans l\'ordre pédagogique', () => {
+  it('construit les 6 niveaux dans l\'ordre pédagogique', () => {
     const modules = buildModules(10, true);
-    expect(modules.map((m) => m.phase)).toEqual(['understand', 'learn', 'practice', 'consolidate', 'simulate']);
+    expect(modules.map((m) => m.phase)).toEqual(['understand', 'learn', 'practice', 'deepen', 'bilan', 'mock_exam']);
     expect(modules[0]!.activities[0]!.status).toBe('available');
     expect(modules.slice(1).every((m) => m.activities.every((a) => a.status === 'locked'))).toBe(true);
+    expect(modules.map((module) => module.activities.length)).toEqual([5, 5, 4, 4, 3, 1]);
   });
 
   it('allège le parcours pour un contenu court et sans document', () => {
-    expect(activitiesForPhase('understand', { smallContent: true, hasDocuments: true })).toEqual(['guided_reading']);
+    expect(activitiesForPhase('understand', { smallContent: true, hasDocuments: true })).toEqual(['concept_explanation', 'synthesis']);
     expect(activitiesForPhase('practice', { smallContent: false, hasDocuments: false })).not.toContain('document_analysis');
     expect(activitiesForPhase('practice', { smallContent: false, hasDocuments: true })).toContain('document_analysis');
   });

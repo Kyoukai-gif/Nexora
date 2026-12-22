@@ -13,6 +13,7 @@ export interface Profile {
   streakDays: number;
   lastActiveDate: string | null;
   birthYear: number | null;
+  onboardingAnswers: Record<string, unknown>;
   createdAt: string;
   updatedAt: string;
 }
@@ -22,6 +23,9 @@ export interface Subject {
   userId: UUID;
   name: string;
   color: string;
+  difficulty: number;
+  relationship: 'loved' | 'neutral' | 'difficult';
+  comment: string | null;
   createdAt: string;
   updatedAt: string;
   deletedAt: string | null;
@@ -89,6 +93,7 @@ export interface Assessment {
   title: string;
   assessmentDate: string;
   targetGrade: number;
+  difficulty: number;
   masteryTarget: 'discover' | 'understand' | 'apply' | 'master';
   dailyMinutes: number;
   sessionMinutes: number;
@@ -233,7 +238,7 @@ export interface UserAchievement {
 export interface Subscription {
   id: UUID;
   userId: UUID;
-  plan: 'free' | 'plus' | 'premium';
+  plan: 'free' | 'pro' | 'premium';
   status: 'active' | 'expired' | 'pending';
   provider: 'none' | 'revenuecat' | 'manual';
   currentPeriodEnd: string | null;

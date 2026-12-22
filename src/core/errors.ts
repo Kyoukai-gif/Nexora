@@ -32,6 +32,18 @@ export function toAppError(error: unknown): AppError {
     if (message.includes('fetch') || message.includes('network')) {
       return new AppError('network', 'Connexion impossible. Vérifiez votre réseau.', error.message, error);
     }
+    if (message.includes('invalid login') || message.includes('invalid credentials')) {
+      return new AppError('unauthorized', 'E-mail ou mot de passe incorrect.', error.message, error);
+    }
+    if (message.includes('email not confirmed') || message.includes('confirm your email')) {
+      return new AppError('unauthorized', 'Confirme ton adresse e-mail avant de te connecter.', error.message, error);
+    }
+    if (message.includes('provider') || message.includes('oauth')) {
+      return new AppError('unauthorized', 'Ce service de connexion n’est pas configuré ou n’est pas disponible.', error.message, error);
+    }
+    if (message.includes('row level security') || message.includes('permission denied')) {
+      return new AppError('forbidden', 'Tu n’as pas la permission d’accéder à cette donnée.', error.message, error);
+    }
     return new AppError('unknown', 'Une erreur inattendue est survenue.', error.message, error);
   }
   return new AppError('unknown', 'Une erreur inattendue est survenue.', String(error), error);

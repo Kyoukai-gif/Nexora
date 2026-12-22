@@ -13,12 +13,15 @@ export const queryKeys = {
   subjects: (userId: UUID) => ['subjects', userId],
   chapters: (subjectId: UUID) => ['chapters', subjectId],
   lessons: (chapterId: UUID) => ['lessons', chapterId],
+  subjectLessons: (subjectId: UUID) => ['subject-lessons', subjectId],
+  lesson: (lessonId: UUID) => ['lesson', lessonId],
   documents: (lessonId: UUID) => ['documents', lessonId],
   knowledge: (lessonId: UUID) => ['knowledge', lessonId],
   assessments: (userId: UUID) => ['assessments', userId],
   subjectAssessments: (subjectId: UUID) => ['assessments', 'subject', subjectId],
   paths: (userId: UUID) => ['paths', userId],
   activities: (pathId: UUID) => ['activities', pathId],
+  modules: (pathId: UUID) => ['modules', pathId],
   mistakes: (userId: UUID) => ['mistakes', userId],
   profile: (userId: UUID) => ['profile', userId],
   subscription: (userId: UUID) => ['subscription', userId],
@@ -45,6 +48,22 @@ export function useLessons(chapterId: UUID) {
   return useQuery({
     queryKey: queryKeys.lessons(chapterId),
     queryFn: () => lessonsService.listLessons(chapterId),
+  });
+}
+
+export function useSubjectLessons(subjectId: UUID) {
+  return useQuery({
+    queryKey: queryKeys.subjectLessons(subjectId),
+    queryFn: () => lessonsService.listLessonsForSubject(subjectId),
+    enabled: !!subjectId,
+  });
+}
+
+export function useLesson(lessonId: UUID) {
+  return useQuery({
+    queryKey: queryKeys.lesson(lessonId),
+    queryFn: () => lessonsService.getLesson(lessonId),
+    enabled: !!lessonId,
   });
 }
 
@@ -89,6 +108,14 @@ export function useActivities(pathId: UUID) {
   return useQuery({
     queryKey: queryKeys.activities(pathId),
     queryFn: () => pathsService.listActivities(pathId),
+  });
+}
+
+export function useModules(pathId: UUID) {
+  return useQuery({
+    queryKey: queryKeys.modules(pathId),
+    queryFn: () => pathsService.listModules(pathId),
+    enabled: !!pathId,
   });
 }
 
@@ -148,8 +175,13 @@ export function useGeneratePath() {
 export function useCreateSubject(userId: UUID) {
   const invalidate = useInvalidate();
   return useMutation({
-    mutationFn: ({ name, color }: { name: string; color: string }) =>
-      subjectsService.createSubject(userId, name, color),
+    mutationFn: (input: {
+      name: string;
+      color: string;
+      difficulty: number;
+      relationship: 'loved' | 'neutral' | 'difficult';
+      comment: string;
+    }) => subjectsService.createSubject(userId, input.name, input.color, input),
     onSuccess: () => invalidate([queryKeys.subjects(userId)]),
   });
 }

@@ -1,37 +1,48 @@
 import React from 'react';
-import { View, StyleSheet, ViewStyle, Pressable } from 'react-native';
-import { colors, radius, shadows, space } from '@/theme';
+import { View, StyleSheet, ViewStyle, Pressable, StyleProp } from 'react-native';
+import { radius, shadows, space, useTheme } from '@/theme';
 
 interface CardProps {
   children: React.ReactNode;
-  style?: ViewStyle;
+  style?: StyleProp<ViewStyle>;
   onPress?: () => void;
   accessibilityLabel?: string;
 }
 
 export function Card({ children, style, onPress, accessibilityLabel }: CardProps) {
+  const { colors } = useTheme();
   if (onPress) {
     return (
       <Pressable
         onPress={onPress}
         accessibilityRole="button"
         accessibilityLabel={accessibilityLabel}
-        style={({ pressed }) => [styles.card, pressed && { opacity: 0.9 }, style]}
+        style={({ pressed }) => [
+          styles.card,
+          {
+            backgroundColor: colors.surface,
+            borderColor: pressed ? colors.borderStrong : colors.border,
+            transform: [{ scale: pressed ? 0.99 : 1 }],
+          },
+          style,
+        ]}
       >
         {children}
       </Pressable>
     );
   }
-  return <View style={[styles.card, style]}>{children}</View>;
+  return (
+    <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }, style]}>
+      {children}
+    </View>
+  );
 }
 
 const styles = StyleSheet.create({
   card: {
-    backgroundColor: colors.surface,
-    borderRadius: radius.lg,
+    borderRadius: radius.card,
     padding: space.lg,
     borderWidth: 1,
-    borderColor: colors.border,
     ...shadows.card,
   },
 });

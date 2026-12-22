@@ -1,31 +1,49 @@
 import { getSupabase } from '@/infrastructure/supabase';
 import { toAppError } from '@/core/errors';
 import type { Subject, Chapter, UUID } from '@/types/models';
+import { cachedQuery } from './cache';
 
 export async function listSubjects(userId: UUID): Promise<Subject[]> {
-  const supabase = getSupabase();
-  const { data, error } = await supabase
-    .from('subjects')
-    .select('*')
-    .eq('user_id', userId)
-    .is('deleted_at', null)
-    .order('created_at');
-  if (error) throw toAppError(error);
-  return (data ?? []).map(mapSubject);
+  return cachedQuery(`subjects:${userId}`, async () => {
+    const supabase = getSupabase();
+    const { data, error } = await supabase
+      .from('subjects')
+      .select('*')
+      .eq('user_id', userId)
+      .is('deleted_at', null)
+      .order('created_at');
+    if (error) throw toAppError(error);
+    return (data ?? []).map(mapSubject);
+  });
 }
 
-export async function createSubject(userId: UUID, name: string, color: string): Promise<Subject> {
+export async function createSubject(
+  userId: UUID,
+  name: string,
+  color: string,
+  details: { difficulty?: number; relationship?: Subject['relationship']; comment?: string } = {},
+): Promise<Subject> {
   const supabase = getSupabase();
   const { data, error } = await supabase
     .from('subjects')
-    .insert({ user_id: userId, name, color })
+    .insert({
+      user_id: userId,
+      name,
+      color,
+      difficulty: details.difficulty ?? 5,
+      relationship: details.relationship ?? 'neutral',
+      comment: details.comment?.trim() || null,
+    })
     .select()
     .single();
   if (error) throw toAppError(error);
   return mapSubject(data);
 }
 
-export async function updateSubject(id: UUID, patch: { name?: string; color?: string }): Promise<void> {
+export async function updateSubject(
+  id: UUID,
+  patch: { name?: string; color?: string; difficulty?: number; relationship?: Subject['relationship']; comment?: string | null },
+): Promise<void> {
   const supabase = getSupabase();
   const { error } = await supabase
     .from('subjects')
@@ -88,6 +106,9 @@ function mapSubject(row: Record<string, unknown>): Subject {
     userId: row.user_id as string,
     name: row.name as string,
     color: row.color as string,
+    difficulty: (row.difficulty as number | undefined) ?? 5,
+    relationship: (row.relationship as Subject['relationship'] | undefined) ?? 'neutral',
+    comment: (row.comment as string | null | undefined) ?? null,
     createdAt: row.created_at as string,
     updatedAt: row.updated_at as string,
     deletedAt: (row.deleted_at as string | null) ?? null,

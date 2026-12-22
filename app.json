@@ -1,24 +1,28 @@
 {
   "expo": {
-    "name": "Reviza",
-    "slug": "reviza",
+    "name": "Novia",
+    "slug": "novia",
     "version": "0.1.0",
     "orientation": "portrait",
-    "scheme": "reviza",
-    "userInterfaceStyle": "light",
+    "scheme": "novia",
+    "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
-    "backgroundColor": "#F8FAFC",
+    "backgroundColor": "#F7F8FC",
     "splash": {
-      "backgroundColor": "#F8FAFC",
+      "backgroundColor": "#F7F8FC",
       "resizeMode": "contain"
     },
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.reviza.app"
+      "bundleIdentifier": "com.novia.app"
     },
     "android": {
-      "package": "com.reviza.app",
-      "adaptiveIcon": { "backgroundColor": "#F8FAFC" }
+      "package": "com.novia.app",
+      "adaptiveIcon": { "backgroundColor": "#F7F8FC" }
+    },
+    "web": {
+      "bundler": "metro",
+      "output": "single"
     },
     "plugins": [
       "expo-router",
@@ -33,11 +37,11 @@
       "expo-secure-store",
       [
         "expo-image-picker",
-        { "photosPermission": "Reviza accède à vos photos pour importer vos cours." }
+        { "photosPermission": "Novia accède à vos photos pour importer vos cours." }
       ],
       [
         "expo-notifications",
-        { "color": "#2563EB" }
+        { "color": "#526DE5" }
       ]
     ],
     "experiments": {
